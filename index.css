@@ -560,6 +560,14 @@
   scrollbar-color: rgba(214, 224, 255, 0.4) transparent;
 }
 
+.home-toolbar > .w-11 { width: 38px; }
+.home-toolbar .home-support { padding-inline: 5px; }
+.home-support > span { gap: 4px; }
+@media (orientation: landscape) and (max-width: 620px),
+       (orientation: portrait) and (max-height: 620px) {
+  .phone-device .home-toolbar > .w-11 { width: 30px; }
+  .phone-device .home-toolbar .home-support { padding-inline: 2px; }
+}
 .home-support { font-size: 13px; white-space: nowrap; }
 .home-support svg { color: #f5b7d6; }
 .home-support:focus-visible { outline: 1px solid #d6e0ff; outline-offset: -2px; }

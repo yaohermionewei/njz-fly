@@ -64,7 +64,9 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
   const [sharing, setSharing] = useState(false);
   const [values, setValues] = useState(() => resultTallyAt(record, 0));
   const shareRank = IS_XIAOHONGSHU && typeof weeklyRank === 'number' ? weeklyRank : null;
-  const shareFile = useRef<{ rank: WeeklyRank | null; file: File } | null>(null);
+  const [shareCard, setShareCard] = useState<{ rank: WeeklyRank | null; file: File } | null>(null);
+  const [cardFailed, setCardFailed] = useState(false);
+  const [cardAttempt, setCardAttempt] = useState(0);
 
   useEffect(() => {
     if (!shareToast) return;
@@ -97,15 +99,16 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
 
   useEffect(() => {
     let cancelled = false;
-    shareFile.current = null;
+    setShareCard(null);
+    setCardFailed(false);
     void resultCardBlob(record, song, shareRank).then(blob => {
-      if (!cancelled) shareFile.current = {
+      if (!cancelled) setShareCard({
         rank: shareRank,
         file: new File([blob], `飞越冬夜-${failed ? '再试一次' : '飞越成功'}.png`, { type: 'image/png' }),
-      };
-    }).catch(() => {});
+      });
+    }).catch(() => { if (!cancelled) setCardFailed(true); });
     return () => { cancelled = true; };
-  }, [failed, leadMember, score, sticks, pigs, progress, song, shareRank]);
+  }, [failed, leadMember, score, sticks, pigs, progress, song, shareRank, cardAttempt]);
 
   useEffect(() => {
     if (!assets || !canvasRef.current) return;
@@ -140,14 +143,21 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
 
   const share = async () => {
     if (sharing) return;
+    if (cardFailed) {
+      setCardAttempt(attempt => attempt + 1);
+      return;
+    }
+    if (!shareCard || shareCard.rank !== shareRank) return;
     setSharing(true);
     setShareToast(null);
     try {
-      const cached = shareFile.current;
-      const file = cached?.rank === shareRank ? cached.file
-        : new File([await resultCardBlob(record, song, shareRank)], '飞越冬夜.png', { type: 'image/png' });
+      const { file } = shareCard;
       if (IS_XIAOHONGSHU) {
         await postResultNote(file, song.title, score, shareRank);
+      } else if (window.matchMedia('(pointer: coarse)').matches && typeof navigator.share === 'function'
+        && navigator.canShare?.({ files: [file] })) {
+        // Keep this call in the tap handler. Mobile browsers require a user gesture.
+        await navigator.share({ files: [file] });
       } else {
         const url = URL.createObjectURL(file), anchor = document.createElement('a');
         anchor.href = url; anchor.download = file.name; anchor.click();
@@ -172,8 +182,8 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
               <KeycapButton variant="outline" snow={false} width={184} height={40} onClick={onRetry} aria-label="再来一次" title="再来一次" className="text-sm">
                 <PixelIcon name="restart" size={14} />再来一次
               </KeycapButton>
-              <KeycapButton snow={false} width={184} height={40} onClick={share} disabled={sharing || !assets} aria-label="分享战报" title="分享战报" className="text-sm">
-                <PixelIcon name="share" size={14} />{sharing ? '生成中…' : '分享战报'}
+              <KeycapButton snow={false} width={184} height={40} onClick={share} disabled={sharing || !assets || (!cardFailed && (!shareCard || shareCard.rank !== shareRank))} aria-label={cardFailed ? '重新生成战报' : '分享战报'} title={cardFailed ? '重新生成战报' : '分享战报'} className="text-sm">
+                <PixelIcon name="share" size={14} />{cardFailed ? '重新生成战报' : '分享战报'}
               </KeycapButton>
             </div>
             {onReplay && <button type="button" onClick={onReplay} className="landscape-result-replay" aria-label="重播动效" title="重播动效"><PixelIcon name="playSolid" size={12} />重播动效</button>}

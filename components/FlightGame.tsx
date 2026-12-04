@@ -2382,10 +2382,10 @@ const FlightGame: React.FC = () => {
           )}
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-1" style={{ filter: 'drop-shadow(0 2px 0 rgba(6, 10, 32, 0.55))' }}>
+        <div className={`pointer-events-auto flex items-center ${phase === 'ready' ? 'home-toolbar' : 'gap-1'}`} style={{ filter: 'drop-shadow(0 2px 0 rgba(6, 10, 32, 0.55))' }}>
           {!IS_XIAOHONGSHU && phase === 'ready' && (
-            <PixelButton onClick={event => { supportEntryRef.current = event.currentTarget; setHelpOpen(false); setSupportOpen(true); }} className="home-support h-11 px-2 text-[#e8efff]" aria-label="赞赏作者" title="赞赏作者">
-              <PixelIcon name="heart" size={20} /><span>赞赏作者</span>
+            <PixelButton onClick={event => { supportEntryRef.current = event.currentTarget; setHelpOpen(false); setSupportOpen(true); }} className="home-support h-11 px-2 text-[#e8efff]" aria-label="赞赏" title="赞赏">
+              <PixelIcon name="heart" size={20} /><span>赞赏</span>
             </PixelButton>
           )}
           {phase === 'ready' && (

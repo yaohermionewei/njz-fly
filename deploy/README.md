@@ -18,7 +18,7 @@ npm run deploy
 
 ## 小红书小工具上传包
 
-运行 `npm run package:xhs`，生成 `dist-xhs/njz-fly-xiaohongshu.zip`。ZIP 根目录有 `index.html`，引用包内的经典脚本和样式。构建只包含五首歌，并按字节核对 ZIP 与解压后文件均小于 10 MB。由于平台允许的包内文件类型未列出 M4A，现有音频以本地 Data URI 随脚本交付。请在平台模拟器及手机 App 确认音乐、排行榜授权和战报笔记。Web 版点击「分享战报」下载 PNG，首页提供「赞赏作者」。小红书版点击「分享战报」用同一套竖图和本局成绩打开发笔记页，由玩家编辑和发布，首页隐藏 Web 赞赏入口。
+运行 `npm run package:xhs`，生成 `dist-xhs/njz-fly-xiaohongshu.zip`。ZIP 根目录有 `index.html`，引用包内的经典脚本和样式。构建只包含五首歌，并按字节核对 ZIP 与解压后文件均小于 10 MB。由于平台允许的包内文件类型未列出 M4A，现有音频以本地 Data URI 随脚本交付。请在平台模拟器及手机 App 确认音乐、排行榜授权和战报笔记。Web 版点击「分享战报」时，支持图片分享的触屏浏览器打开系统分享面板，其他浏览器下载 PNG。首页提供「赞赏」。小红书版点击「分享战报」用同一套竖图和本局成绩打开发笔记页，由玩家编辑和发布，首页隐藏 Web 赞赏入口。
 
 榜位按 1 至 5 依次对应 Supernatural、Ditto、Attention、All I Want for Christmas Is You、Last Christmas。榜位在 `components/songLibrary.ts` 中维护。平台开通排行榜内测权限并在上传时勾选用户头像昵称授权后，结算可显示本曲周榜。Web 部署继续使用标准构建，曲库保留八首，结算与分享图的歌曲行只显示歌名。
 
