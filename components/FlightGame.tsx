@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { drawPipe } from './pipeArt';
+import { PIG_COMBO_WINDOW_MS, PLAYER_ACCELERATION, PLAYER_RELEASE_DAMPING, PROJECTILE_SPEED, PROJECTILE_COOLDOWN, MAX_PROJECTILES } from './pigCombat';
 import { MEMBER_TOKENS, SUNFLOWER_PALETTE, SUNFLOWER_ROWS, drawCollectible, drawHeartPickup, drawMemberToken, drawEndingTitle, drawPig, drawSunflower } from './gameArt';
 import { Effects, RAINBOW, drawBolt } from './effects';
 import {
@@ -14,7 +15,6 @@ import {
   PLAYER_MIN_Y,
   PLAYER_SIZE,
   PLAYER_SPEED,
-  SONG_TOTAL_BARS,
   WORLD_HEIGHT,
   barDistance,
   pigCenterY,
@@ -30,15 +30,19 @@ import {
   type PlannedSegment,
 } from './levelSegments';
 import { KeycapButton, PixelButton, PixelFrame, PixelIcon, PixelNumber, TouchControlButton } from './PixelUI';
+import { SongPicker } from './SongPicker';
 import { PICKUP_HEIGHT } from './gameMetrics';
 import { PHONE_ENTITY_SCALE, pigScaleFor, readPhoneDevice } from './displayProfile';
 import { phoneFrameSteps } from './frameTiming';
 
-import supernaturalAudio from '../songs/Supernatural - 250 Remix.MP3';
+import { SONGS, readStoredSong, storeSong } from './songCatalog';
 import { SQUAD, SQUAD_FRAME_COUNT } from './flightMembers';
 import ResultModal from './ResultModal';
 import SupportPanel from './SupportPanel';
 import { prepareResultCard } from './resultCardArt';
+import { submitWeeklyRank, weeklyRankBoard, type WeeklyRank, type WeeklyRankDisplay } from './xhsWeeklyRank';
+import { texturedSkyBackdrop } from './skyTexture';
+import { drawSnowflake, SNOW_FLAKE_COLORS, SNOW_FLAKE_SIZES, type SnowflakeSize } from './snowArt';
 import bottom1 from '../NJZPowerpuffGirls/bottom1.webp';
 import bottom2 from '../NJZPowerpuffGirls/bottom2.webp';
 import bottom3 from '../NJZPowerpuffGirls/bottom3.webp';
@@ -125,13 +129,6 @@ const BOTTOM_IMAGES = [bottom1, bottom2, bottom3];
 const MIDDLE_IMAGES = [middle1, middle2, middle3];
 const TOP_IMAGES = [topImage];
 
-const SNOW_FLAKE_SIZES = [2, 3, 4, 5];
-const SNOW_FLAKE_COLORS = [
-  'rgba(255, 255, 255, 0.9)',
-  'rgba(220, 235, 255, 0.8)',
-  'rgba(200, 220, 255, 0.7)',
-  'rgba(180, 200, 240, 0.6)',
-];
 /** Five lives; a heart refills an empty one, at full health it is only points. */
 const START_HEALTH = 5;
 /** The rainbow sunflower makes the player invincible for this long. */
@@ -144,8 +141,8 @@ const POWER_GRACE_MS = 1200;
  * centre stage and the five members pop in (puff by puff) in an arrowhead.
  * The result card opens as soon as the final member finishes appearing.
  */
-const ENDING_BAR = SONG_TOTAL_BARS - 4;
-const BRAKE_START_DISTANCE = barDistance(SONG_TOTAL_BARS - 2);
+const endingBar = (totalBars: number) => totalBars - 4;
+const brakeStartDistance = (totalBars: number) => barDistance(totalBars - 2);
 const BRAKE_MS = 4500;
 /** Speed falls as (1 - p)^BRAKE_EASE, so the stop is slow and soft. */
 const BRAKE_EASE = 1.5;
@@ -189,14 +186,9 @@ const MORPH_SETTLE_MS = 320;
  */
 const DISTANCE_PER_POINT = 100;
 /** Song length from the level plan, until the audio reports its own (iOS loads it late). */
-const SONG_FALLBACK_SECONDS = barDistance(SONG_TOTAL_BARS) / CRUISE_SPEED;
+const songFallbackSeconds = (totalBars: number) => barDistance(totalBars) / CRUISE_SPEED;
 const STICK_POINTS = 10;
 const PIG_POINTS = 150;
-/**
- * Pigs shot within this long of each other form a chain. Pigs in a row stand
- * about two beats (1.1 s) apart; 2.5 s also links neighbouring pig segments.
- */
-const PIG_COMBO_WINDOW_MS = 2500;
 /** Points multiplier for the 1st, 2nd, 3rd-and-later pig of a chain. */
 const PIG_COMBO_MULTIPLIERS = [1, 1.5, 2];
 /** Chain colours: plain, then orange, pink and gold from the fourth pig. */
@@ -218,11 +210,6 @@ const POWER_MULTIPLIER = 2;
 /** After the last heart is lost the world freezes this long before the result card opens. */
 const DEATH_PAUSE_MS = 900;
 const MUSIC_VOLUME = 0.72;
-const PLAYER_ACCELERATION = 1900;
-const PLAYER_RELEASE_DAMPING = 8;
-const PROJECTILE_SPEED = 620;
-const PROJECTILE_COOLDOWN = 280;
-const MAX_PROJECTILES = 6;
 const DAMAGE_INVULNERABILITY_MS = 1000;
 const FRAME_DURATION_MS = 90;
 const HUD_SYNC_MS = 100;
@@ -622,7 +609,17 @@ const PICK_SPARKLES = [
  * front with her trail; tap another and the ring turns her to the front;
  * one is picked at random each visit) and the start button below. Enter starts.
  */
-const HomeScreen: React.FC<{ member: number; isPhone: boolean; keysEnabled: boolean; onPick: (member: number) => void; onStart: () => void }> = ({ member, isPhone, keysEnabled, onPick, onStart }) => {
+const HomeScreen: React.FC<{
+  member: number;
+  songIndex: number;
+  songListOpen: boolean;
+  isPhone: boolean;
+  keysEnabled: boolean;
+  onPick: (member: number) => void;
+  onPickSong: (index: number) => void;
+  onSongListToggle: (open: boolean) => void;
+  onStart: () => void;
+}> = ({ member, songIndex, songListOpen, isPhone, keysEnabled, onPick, onPickSong, onSongListToggle, onStart }) => {
   const [rootRef, height] = useElementHeight<HTMLDivElement>();
   // Everything scales with the layout height: 390 is a landscape phone.
   const scale = clamp(height / 390, 1, 2);
@@ -633,7 +630,8 @@ const HomeScreen: React.FC<{ member: number; isPhone: boolean; keysEnabled: bool
   const color = SQUAD[member].trail;
 
   useEffect(() => {
-    if (!keysEnabled) return;
+    // Enter starts, except while the song list is open (Enter there picks a song).
+    if (!keysEnabled || songListOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
         onStart();
@@ -642,12 +640,14 @@ const HomeScreen: React.FC<{ member: number; isPhone: boolean; keysEnabled: bool
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [keysEnabled, onStart]);
+  }, [keysEnabled, songListOpen, onStart]);
 
   // The pick's slot (the top of the arch) inside the stage.
   const frontY = flyerSize * 0.55;
   const stageWidth = flyerSize * 4;
   const buttonScale = Math.min(scale, 1.3);
+  const startWidth = Math.round(184 * buttonScale);
+  const buttonCell = buttonScale >= 1.25 ? 3 : 2;
 
   return (
     <div
@@ -662,13 +662,10 @@ const HomeScreen: React.FC<{ member: number; isPhone: boolean; keysEnabled: bool
         paddingBottom: `calc(max(1rem, env(safe-area-inset-bottom)) + ${Math.round(14 * scale)}px)`,
       }}
     >
+      {/* While the song list is open the page dims; a tap anywhere outside closes it. */}
+      {songListOpen && <button type="button" tabIndex={-1} aria-label="关闭歌曲列表" className="song-backdrop absolute inset-0 z-30 cursor-default bg-[#060a22]/55" onClick={() => onSongListToggle(false)} />}
       <div className="home-enter flex flex-col items-center text-center">
-        <div className="font-pixel-en flex items-center gap-2 uppercase tracking-[0.32em] text-[#b9c6ff]" style={{ fontSize: Math.round(11 * Math.min(scale, 1.4)) }}>
-          <span className="block h-[2px] w-5 bg-[#b9c6ff]/70" />
-          NJZ Flight
-          <span className="block h-[2px] w-5 bg-[#b9c6ff]/70" />
-        </div>
-        <h1 className="home-title relative mt-2 leading-none text-white" style={{ fontSize: titleSize }}>
+        <h1 className="home-title relative leading-none text-white" style={{ fontSize: titleSize }}>
           飞越冬夜
           <span aria-hidden="true" className="home-twinkle" style={{ left: '-0.22em', top: '-0.1em' }} />
           <span aria-hidden="true" className="home-twinkle" style={{ right: '-0.3em', top: '0.18em', animationDelay: '-0.7s' }} />
@@ -746,28 +743,37 @@ const HomeScreen: React.FC<{ member: number; isPhone: boolean; keysEnabled: bool
             {MEMBER_NAMES[member]}
           </div>
         </div>
-        <div className="absolute inset-x-0 text-center text-white/45" style={{ top: frontY + flyerSize * 0.52 + Math.round(18 * Math.min(scale, 1.5)) + 8, fontSize: Math.round(11 * Math.min(scale, 1.4)) }}>
-          选择出发成员
-        </div>
       </div>
 
-      {/* Start button, with the keyboard controls either side where there is a keyboard. */}
-      <div className="home-enter home-enter-late flex items-center gap-5">
-        {!isPhone && <span className="mouse-only w-24 items-center justify-end gap-1 text-[11px] text-white/60"><kbd className="home-key">↑</kbd><kbd className="home-key">↓</kbd>移动</span>}
-        <KeycapButton
-          onClick={onStart}
-          width={Math.round(184 * buttonScale)}
-          height={Math.round(52 * buttonScale)}
-          cell={buttonScale >= 1.25 ? 3 : 2}
-          className="home-start shrink-0 text-white"
-          style={{ fontSize: Math.round(20 * buttonScale) }}
-          aria-label="立即开始"
-          title="立即开始"
-        >
-          <span className="home-start-arrow flex"><PixelIcon name="play" size={18} /></span>
-          立即开始
-        </KeycapButton>
-        {!isPhone && <span className="mouse-only w-24 items-center justify-start gap-1 text-[11px] text-white/60"><kbd className="home-key">空格</kbd>发射</span>}
+      {/* Song picker right above the start button (same width), keyboard controls either side of the start button. */}
+      <div className="home-enter home-enter-late relative flex flex-col items-center" style={{ gap: Math.round(10 * buttonScale), zIndex: songListOpen ? 40 : undefined }}>
+        <SongPicker
+          songs={SONGS}
+          index={songIndex}
+          open={songListOpen}
+          width={startWidth}
+          cell={buttonCell}
+          scale={buttonScale}
+          onToggle={onSongListToggle}
+          onPick={onPickSong}
+        />
+        <div className="flex items-center gap-5 transition-opacity duration-150" style={{ opacity: songListOpen ? 0.35 : 1 }}>
+          {!isPhone && <span className="mouse-only w-24 items-center justify-end gap-1 text-[11px] text-white/60"><kbd className="home-key">↑</kbd><kbd className="home-key">↓</kbd>移动</span>}
+          <KeycapButton
+            onClick={onStart}
+            width={startWidth}
+            height={Math.round(52 * buttonScale)}
+            cell={buttonCell}
+            className="home-start shrink-0 text-white"
+            style={{ fontSize: Math.round(20 * buttonScale) }}
+            aria-label="立即开始"
+            title="立即开始"
+          >
+            <span className="home-start-arrow flex"><PixelIcon name="play" size={18} /></span>
+            立即开始
+          </KeycapButton>
+          {!isPhone && <span className="mouse-only w-24 items-center justify-start gap-1 text-[11px] text-white/60"><kbd className="home-key">空格</kbd>发射</span>}
+        </div>
       </div>
     </div>
   );
@@ -777,11 +783,11 @@ const HomeScreen: React.FC<{ member: number; isPhone: boolean; keysEnabled: bool
 const HelpPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const powerCells = Math.ceil(POWER_DURATION_MS / 1000);
   const rows: Array<{ icon: React.ReactNode; title: string; points?: string; text: string }> = [
-    { icon: <PixelSprite compact rows={STICK_ICON_SPRITE} colors={STICK_ICON_COLORS} cellSize={2} />, title: '应援棒', points: `+${STICK_POINTS}`, text: '一串连着吃，吃完这一串再一起显示得分。' },
-    { icon: <PixelSprite compact rows={PIG_ICON_SPRITE} colors={PIG_ICON_COLORS} cellSize={2} />, title: '暴击方猪', points: `+${PIG_POINTS}`, text: `发射子弹打倒站在水管上的猪；撞到它会掉血。${PIG_COMBO_WINDOW_MS / 1000} 秒内接着打倒下一只就是连杀：第 2 只 ×${PIG_COMBO_MULTIPLIERS[1]}，第 3 只起 ×${PIG_COMBO_MULTIPLIERS[2]}。` },
+    { icon: <PixelSprite compact rows={STICK_ICON_SPRITE} colors={STICK_ICON_COLORS} cellSize={2} />, title: '应援棒', points: `+${STICK_POINTS}`, text: '收集加分，连吃合并计分。' },
+    { icon: <PixelSprite compact rows={PIG_ICON_SPRITE} colors={PIG_ICON_COLORS} cellSize={2} />, title: '暴击方猪', points: `+${PIG_POINTS}`, text: `射击打倒，碰撞掉血。${PIG_COMBO_WINDOW_MS / 1000} 秒内连杀：第 2 只 ×${PIG_COMBO_MULTIPLIERS[1]}，第 3 只起 ×${PIG_COMBO_MULTIPLIERS[2]}。` },
     { icon: <PixelSprite compact rows={FILLED_HEART_SPRITE} colors={HEART_COLORS} cellSize={2} />, title: '爱心', points: `+${ITEM_POINTS}`, text: `补回一颗空心（最多 ${START_HEALTH} 颗）；血满时只加分。` },
-    { icon: <PixelSprite compact rows={SUNFLOWER_ROWS} colors={SUNFLOWER_PALETTE} cellSize={1.2} />, title: '太阳花', points: `+${ITEM_POINTS}`, text: `进入无敌时间 ${POWER_DURATION_MS / 1000} 秒，详见下方。` },
-    { icon: <PixelSprite compact rows={MEMBER_TOKENS[2].rows} colors={MEMBER_TOKENS[2].palette} cellSize={0.8} />, title: '变身头像', points: `+${ITEM_POINTS}`, text: '换成下一位成员，五人按顺序轮流上场。' },
+    { icon: <PixelSprite compact rows={SUNFLOWER_ROWS} colors={SUNFLOWER_PALETTE} cellSize={1.2} />, title: '太阳花', points: `+${ITEM_POINTS}`, text: `无敌 ${POWER_DURATION_MS / 1000} 秒，奖励翻倍。` },
+    { icon: <PixelSprite compact rows={MEMBER_TOKENS[2].rows} colors={MEMBER_TOKENS[2].palette} cellSize={0.8} />, title: '变身头像', points: `+${ITEM_POINTS}`, text: '变身下一位成员。' },
   ];
   return (
     <div className="help-backdrop absolute inset-0 z-50 flex items-center justify-center bg-[#060a22]/60" role="dialog" aria-modal="true" aria-label="玩法说明" onClick={onClose}>
@@ -796,8 +802,10 @@ const HelpPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           </div>
           <div className="help-scroll mt-1 min-h-0 overflow-y-auto pr-1 text-left" tabIndex={0} role="region" aria-label="玩法说明正文">
             <p className="text-[13px] leading-6 text-white/80">
-              整局跟着歌曲 Supernatural 飞行，歌放完就是通关。按住 <b className="text-white">↑ / ↓</b>（或 W / S、屏幕左下按钮）上下移动，
-              <b className="text-white">空格</b>（或右下按钮）发射子弹。撞到水管或方猪会掉一颗心。
+              跟着歌曲飞行，歌放完即通关；{START_HEALTH} 颗心耗尽则失败。
+            </p>
+            <p className="mouse-only help-keyboard text-[13px] leading-6 text-white/80">
+              <span>按住 <b className="text-white">↑ / ↓</b> 或 <b className="text-white">W / S</b> 上下移动，按<b className="text-white">空格</b>发射子弹。</span>
             </p>
             <div className="mt-2 text-[12px] tracking-[0.2em] text-[#9fb0ff]">怎么得分</div>
             <div className="help-pickups mt-1 grid grid-cols-1 gap-x-6">
@@ -817,7 +825,7 @@ const HelpPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 <div className="flex h-9 w-9 shrink-0 items-center justify-center text-[#cfd8ff]"><PixelIcon name="music" size={22} /></div>
                 <div className="min-w-0">
                   <div className="text-[15px] text-white">飞行距离</div>
-                  <div className="mt-0.5 text-[12px] leading-5 text-white/65">飞得越远分越多，坚持到歌曲结束可拿满距离分。</div>
+                  <div className="mt-0.5 text-[12px] leading-5 text-white/65">飞得越远，得分越多。</div>
                 </div>
               </div>
             </div>
@@ -836,15 +844,13 @@ const HelpPanel: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   </div>
                 </div>
                 <ul className="mt-1.5 space-y-1 text-[12px] leading-5 text-white/70">
-                  <li><b className="font-normal text-white">怎么拿到：</b>每首歌两朵太阳花，两段副歌各一朵，跟着指路的应援棒飞就能吃到。</li>
-                  <li><b className="font-normal text-white">持续 {powerCells} 秒：</b>不会掉血，直接穿过水管，撞到方猪会把它撞飞（也算一次暴击方猪）。</li>
-                  <li><b className="font-normal text-[#ffd84a]">得分 ×{POWER_MULTIPLIER}：</b>这期间应援棒和暴击方猪都按双倍计算，分数显示成金色。</li>
-                  <li><b className="font-normal text-white">看倒计时：</b>屏幕顶部的太阳花旁有 {powerCells} 格彩虹，每秒灭一格；最后 2 秒会闪烁，提前飞回水管之间的空隙。</li>
-                  <li><b className="font-normal text-white">结束保护：</b>无敌结束后还有 {POWER_GRACE_MS / 1000} 秒闪烁保护，不会因为正卡在水管里立刻掉血。暂停时无敌时间也会暂停。</li>
+                  <li>持续 <b className="font-normal text-white">{powerCells} 秒</b>，最后 2 秒闪烁提醒。</li>
+                  <li>免伤、穿过水管、撞飞方猪；应援棒和方猪奖励 <b className="font-normal text-[#ffd84a]">×{POWER_MULTIPLIER}</b>。</li>
+                  <li>结束后保护 {POWER_GRACE_MS / 1000} 秒，暂停时计时冻结。</li>
                 </ul>
               </div>
             </div>
-            <p className="mt-2 text-[12px] leading-5 text-white/60">总分 =应援棒 + 暴击方猪 + 道具 + 飞行距离。结算时显示总分、应援棒数、暴击方猪数和歌曲完成度。</p>
+            <p className="mt-2 text-[12px] leading-5 text-white/60">总分 = 应援棒 + 暴击方猪 + 道具 + 飞行距离。</p>
           </div>
         </div>
       </div>
@@ -895,7 +901,7 @@ const FlightGame: React.FC = () => {
   });
   const trailHistoryRef = useRef<TrailPoint[]>([]);
   const trailParticlesRef = useRef<TrailParticle[]>([]);
-  const snowRef = useRef<Array<{ x: number; y: number; size: number; speed: number; drift: number; sway: number; color: string }>>([]);
+  const snowRef = useRef<Array<{ x: number; y: number; size: SnowflakeSize; speed: number; drift: number; sway: number; color: string }>>([]);
   const gameRef = useRef({
     distance: 0,
     elapsed: 0,
@@ -953,6 +959,11 @@ const FlightGame: React.FC = () => {
   const [homeMember, setHomeMember] = useState(() => Math.floor(Math.random() * SQUAD.length));
   const homeMemberRef = useRef(homeMember);
   homeMemberRef.current = homeMember;
+  // The BGM (and its level chart): remembered on this device, changed on the home page.
+  const [songIndex, setSongIndex] = useState(readStoredSong);
+  const song = SONGS[songIndex];
+  const songRef = useRef(song);
+  songRef.current = song;
   const [helpOpen, setHelpOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   const supportEntryRef = useRef<HTMLButtonElement | null>(null);
@@ -962,6 +973,9 @@ const FlightGame: React.FC = () => {
   }, []);
   /** The run ended by running out of hearts (the card cheers instead of celebrating). */
   const [failed, setFailed] = useState(false);
+  const [weeklyRank, setWeeklyRank] = useState<WeeklyRankDisplay>(null);
+  const rankRequestRef = useRef<Promise<WeeklyRank | null> | null>(null);
+  useEffect(() => () => { rankRequestRef.current = null; }, []);
   const [effectsMuted, setEffectsMuted] = useState(false);
   /** The heart that was just gained, so it can pop. */
   const [heartGain, setHeartGain] = useState<{ id: number; slot: number } | null>(null);
@@ -984,7 +998,7 @@ const FlightGame: React.FC = () => {
   const [powerBanner, setPowerBanner] = useState(0);
   /** BGM length in seconds, for the song countdown bar along the top edge. */
   const [songDuration, setSongDuration] = useState(0);
-  const songProgress = clamp(stats.songSeconds / (songDuration || SONG_FALLBACK_SECONDS), 0, 1);
+  const songProgress = clamp(stats.songSeconds / (songDuration || songFallbackSeconds(song.totalBars)), 0, 1);
   /**
    * Invincible-mode HUD: when it ends and how long was left when the timer
    * (re)started, fixed per start so the CSS countdown keeps a steady pace.
@@ -1002,24 +1016,28 @@ const FlightGame: React.FC = () => {
 
   const syncHud = useCallback(() => {
     const game = gameRef.current;
+    const score = Math.floor(game.distance / DISTANCE_PER_POINT) + game.bonusScore;
     setStats({
-      score: Math.floor(game.distance / DISTANCE_PER_POINT) + game.bonusScore,
+      score,
       distance: Math.floor(game.distance),
       health: game.health,
       collected: game.collected,
       defeated: game.defeated,
       songSeconds: game.songSeconds,
     });
+    return score;
   }, []);
 
   const resetGame = useCallback(() => {
     const previewSeed = import.meta.env.DEV ? Number(new URLSearchParams(window.location.search).get('seed')) >>> 0 : 0;
     const seed = previewSeed || (Math.random() * 0xffffffff) >>> 0;
-    planRef.current = planSong(seed, entityScale);
+    planRef.current = planSong(seed, entityScale, songRef.current.sections);
     setHeartGain(null);
     setPowerUntil(0);
     setPowerLeft(0);
     setPigCombo({ id: 0, combo: 0 });
+    rankRequestRef.current = null;
+    setWeeklyRank(null);
     gameRef.current = {
       distance: 0,
       elapsed: 0,
@@ -1115,7 +1133,7 @@ const FlightGame: React.FC = () => {
     if (audio) {
       audio.currentTime = gameRef.current.distance / CRUISE_SPEED;
       audio.loop = false;
-      audio.volume = MUSIC_VOLUME;
+      audio.volume = Math.min(1, MUSIC_VOLUME * songRef.current.gain);
       audio.muted = musicMutedRef.current;
       void audio.play().catch(() => {
         // The game remains playable if a browser rejects media playback.
@@ -1171,10 +1189,21 @@ const FlightGame: React.FC = () => {
     setFailed(failed === true);
     // Reaching the end of the stage counts as finishing the whole song.
     const game = gameRef.current;
-    if (game.ending.stoppedAt) game.songSeconds = Math.max(game.songSeconds, audioRef.current?.duration || SONG_FALLBACK_SECONDS);
+    if (game.ending.stoppedAt) game.songSeconds = Math.max(game.songSeconds, audioRef.current?.duration || songFallbackSeconds(songRef.current.totalBars));
     setGamePhase('gameover');
     audioRef.current?.pause();
-    syncHud();
+    const score = syncHud();
+    const board = weeklyRankBoard(songRef.current.id, SONGS.map(entry => entry.id), import.meta.env.VITE_XHS_RANK_BOARDS);
+    if (board === undefined) return;
+    const params = new URLSearchParams(window.location.search);
+    if (['bar', 'flower', 'power', 'health', 'seed'].some(key => params.has(key))) return;
+    const request = submitWeeklyRank(board, score);
+    if (!request) return;
+    rankRequestRef.current = request;
+    setWeeklyRank('loading');
+    void request.then(rank => {
+      if (rankRequestRef.current === request) setWeeklyRank(rank);
+    });
   }, [setGamePhase, syncHud]);
 
   const playShootSound = useCallback(() => {
@@ -1273,7 +1302,23 @@ const FlightGame: React.FC = () => {
     setHomeMember(member);
   }, [playArpeggio]);
 
+  const [songListOpen, setSongListOpen] = useState(false);
+  const toggleSongList = useCallback((open: boolean) => {
+    playArpeggio(open ? [659.25, 880] : [880, 659.25], 0.03, 'triangle', 0.06);
+    setSongListOpen(open);
+  }, [playArpeggio]);
+  // Picking closes the list; only an actual change of song plays the pick cue.
+  const pickHomeSong = useCallback((index: number) => {
+    setSongListOpen(false);
+    if (SONGS[index] === songRef.current) return;
+    playArpeggio([659.25, 880, 1318.5], 0.035, 'triangle', 0.075);
+    storeSong(index);
+    setSongDuration(0);
+    setSongIndex(index);
+  }, [playArpeggio]);
+
   const startFromMenu = useCallback(() => {
+    setSongListOpen(false);
     playArpeggio(phaseRef.current === 'paused' ? [523.25, 659.25, 1046.5] : [659.25, 880, 1318.5], 0.055, 'square', 0.045);
     startGame();
   }, [playArpeggio, startGame]);
@@ -1516,6 +1561,7 @@ const FlightGame: React.FC = () => {
       y: number,
       fillHeight: number,
       width: number,
+      skyTexture = false,
     ) => {
       const usableImages = images.filter((image) => image.complete && image.naturalWidth > 0);
       if (usableImages.length === 0) return;
@@ -1528,7 +1574,7 @@ const FlightGame: React.FC = () => {
         usableImages.forEach((image, index) => {
           const imageWidth = widths[index];
           if (x + imageWidth > 0 && x < width) {
-            context.drawImage(image, Math.floor(x), Math.floor(y), Math.ceil(imageWidth) + 1, Math.ceil(fillHeight));
+            context.drawImage(skyTexture ? texturedSkyBackdrop(image) : image, Math.floor(x), Math.floor(y), Math.ceil(imageWidth) + 1, Math.ceil(fillHeight));
           }
           x += imageWidth;
         });
@@ -1623,18 +1669,7 @@ const FlightGame: React.FC = () => {
           if (flake.x > width + 8) flake.x = -8;
         }
         context.fillStyle = flake.color;
-        const x = snap(flake.x);
-        const y = snap(flake.y);
-        const dot = (dx: number, dy: number, w = 1, h = 1) => context.fillRect(x + dx * cell, y + dy * cell, w * cell, h * cell);
-        if (flake.size <= 2) {
-          dot(0, 0, flake.size, flake.size);
-        } else if (flake.size === 3) {
-          dot(1, 0); dot(0, 1, 3); dot(1, 2);
-        } else if (flake.size === 4) {
-          dot(1, 0, 2); dot(0, 1, 4, 2); dot(1, 3, 2);
-        } else {
-          dot(1, 0); dot(3, 0); dot(0, 1, 5); dot(1, 2, 3); dot(0, 3, 5); dot(1, 4); dot(3, 4);
-        }
+        drawSnowflake(context, snap(flake.x), snap(flake.y), flake.size, cell);
       });
     };
 
@@ -1841,7 +1876,7 @@ const FlightGame: React.FC = () => {
       // dropped frames never let obstacles drift off the beat.
       let advance = CRUISE_SPEED * dt;
       const audio = audioRef.current;
-      if (!ending.brakeAt && game.distance >= BRAKE_START_DISTANCE) {
+      if (!ending.brakeAt && game.distance >= brakeStartDistance(songRef.current.totalBars)) {
         ending.brakeAt = now;
         ending.brakeFrom = game.distance;
         ending.startX = playerXFor(width);
@@ -1907,7 +1942,7 @@ const FlightGame: React.FC = () => {
       for (;;) {
         const planned = planRef.current[game.planIndex];
         // The outro's last bars stay empty for the ending.
-        if (!planned || planned.startBar >= ENDING_BAR) break;
+        if (!planned || planned.startBar >= endingBar(songRef.current.totalBars)) break;
         const originX = playerX + (barDistance(planned.startBar) - game.distance) * entityScale;
         if (originX > width + 160) break;
         spawnSegment(planned, originX);
@@ -2183,7 +2218,7 @@ const FlightGame: React.FC = () => {
         game.middleOffset += drift * 0.62;
         game.topOffset += drift;
       }
-      drawParallaxLayer(backgroundImagesRef.current.bottom, game.bottomOffset, 0, height, width);
+      drawParallaxLayer(backgroundImagesRef.current.bottom, game.bottomOffset, 0, height, width, true);
       const middleHeight = height * 0.60;
       drawParallaxLayer(backgroundImagesRef.current.middle, game.middleOffset, height - middleHeight, middleHeight, width);
       const topHeight = height * 0.30;
@@ -2198,7 +2233,7 @@ const FlightGame: React.FC = () => {
       effectsRef.current.drawSpeedLines(context);
       entitiesRef.current.forEach((entity) => drawEntity(entity));
       // Ending: big "NJZ" drifting in, landing at the centre when the world stops.
-      const lettersX = width / 2 + ((gameRef.current.ending.brakeFrom || BRAKE_START_DISTANCE) + BRAKE_DISTANCE - gameRef.current.distance) * entityScale;
+      const lettersX = width / 2 + ((gameRef.current.ending.brakeFrom || brakeStartDistance(songRef.current.totalBars)) + BRAKE_DISTANCE - gameRef.current.distance) * entityScale;
       if (lettersX < width + 300) drawEndingTitle(context, lettersX, ENDING_LETTERS_Y, currentNow);
       projectilesRef.current.forEach((projectile) => {
         context.save();
@@ -2250,7 +2285,7 @@ const FlightGame: React.FC = () => {
         textRendering: 'geometricPrecision',
       }}
     >
-      <audio ref={audioRef} src={supernaturalAudio} preload="auto" onLoadedMetadata={(event) => setSongDuration(event.currentTarget.duration || 0)} onDurationChange={(event) => setSongDuration(event.currentTarget.duration || 0)} />
+      <audio ref={audioRef} src={song.src} preload="auto" onLoadedMetadata={(event) => setSongDuration(event.currentTarget.duration || 0)} onDurationChange={(event) => setSongDuration(event.currentTarget.duration || 0)} />
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" style={{ imageRendering: 'pixelated' }} />
       {damageFlash > 0 && <div key={damageFlash} aria-hidden="true" className="damage-vignette pointer-events-none absolute inset-0 z-10" />}
       {powerTimer && (phase === 'playing' || phase === 'paused') && (
@@ -2387,7 +2422,7 @@ const FlightGame: React.FC = () => {
         </div>
       </div>
 
-      {phase === 'ready' && <HomeScreen member={homeMember} isPhone={isPhone} keysEnabled={!helpOpen && !supportOpen} onPick={pickHomeMember} onStart={startFromMenu} />}
+      {phase === 'ready' && <HomeScreen member={homeMember} songIndex={songIndex} songListOpen={songListOpen} isPhone={isPhone} keysEnabled={!helpOpen && !supportOpen} onPick={pickHomeMember} onPickSong={pickHomeSong} onSongListToggle={toggleSongList} onStart={startFromMenu} />}
       {phase === 'ready' && helpOpen && <HelpPanel onClose={() => setHelpOpen(false)} />}
       {phase === 'ready' && supportOpen && <SupportPanel onClose={closeSupport} />}
 
@@ -2412,11 +2447,13 @@ const FlightGame: React.FC = () => {
       {phase === 'gameover' && (
         <ResultModal
           failed={failed}
+          song={song}
           leadMember={gameRef.current.startMember}
           score={stats.score}
           sticks={stats.collected}
           pigs={stats.defeated}
           progress={songProgress}
+          weeklyRank={weeklyRank}
           onRetry={startGame}
           onHome={goHome}
           onTick={(progress) => playArpeggio([520 + progress * 780], 0.028, 'square', 0.045)}

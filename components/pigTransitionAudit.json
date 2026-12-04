@@ -1,0 +1,533 @@
+{
+  "version": 2,
+  "physicsKey": "67534209f8354229",
+  "variantKeys": [
+    "combo-cage-pig:1d37ea9d24d51613",
+    "combo-cage-pig:80a97108c9a25f82",
+    "combo-gate-pig:6460fc06a4a4ccb6",
+    "combo-gate-pig:873252d29bf95e24",
+    "combo-stairs-pig:33e8c3d14b1859bb",
+    "combo-stairs-pig:bb42d25f30f8196f",
+    "pig-gatekeeper:3f8471c4ee3e34ae",
+    "pig-gatekeeper:cf8cbc6686080ef4",
+    "pig-guard:42b77e6dac035e49",
+    "pig-guard:541e852f58dd7b25",
+    "pig-guard:639d0f7a98a61c00",
+    "pig-guard:6f165e24b5c541a4",
+    "pig-guard:af25522616c892a",
+    "pig-guard:db3010ebf5238a1",
+    "pig-high-low:43c3ac647e1c7090",
+    "pig-high-low:62f169218ad47661",
+    "pig-high-low:75127c9b0a1a63d",
+    "pig-high-low:d5dde6c53a1a13a1",
+    "pig-intro:2a0e18dd55873707",
+    "pig-intro:8614d49cea2b3788",
+    "pig-intro:8a79dd0982ba0a83",
+    "pig-intro:94629bef8b7c33a3",
+    "pig-intro:b363260c7f9d37cc",
+    "pig-intro:eae615f34ca330c9",
+    "pig-parade:23933793acbf65b3",
+    "pig-parade:e716a3a165bb582f",
+    "pig-pillars:50ca265a4a671de2",
+    "pig-pillars:88db9711e9735b49",
+    "pig-rooftop:14cf4c8fa65e9901",
+    "pig-rooftop:6b09805e63955d8a",
+    "pig-rooftop:a1c72091dacec91b",
+    "pig-rooftop:a5648606e2c896a8",
+    "pig-rooftop:bc3b9f38a7f3149c",
+    "pig-rooftop:f0ad0dd2efd21b5a",
+    "pig-sky-row:a75a70e8df142b4c",
+    "pig-sky-row:c1ada5cbbabd8017",
+    "pig-twin-beams:5e14f6ca6b713ce",
+    "pig-twin-beams:61e80d2516f9a3a",
+    "pig-twin-beams:8aafcfe71692741b",
+    "pig-twin-beams:ddbb4064c8ae1e64",
+    "split-floors:60a3188e755981bc",
+    "split-floors:962e8de77a80a49"
+  ],
+  "candidateCount": 284,
+  "allowed": [
+    "combo-gate-pig:873252d29bf95e24>pig-high-low:62f169218ad47661",
+    "combo-gate-pig:873252d29bf95e24>pig-high-low:d5dde6c53a1a13a1",
+    "combo-gate-pig:873252d29bf95e24>pig-pillars:88db9711e9735b49",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-gatekeeper:3f8471c4ee3e34ae",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-guard:42b77e6dac035e49",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-guard:6f165e24b5c541a4",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-guard:db3010ebf5238a1",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-high-low:43c3ac647e1c7090",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-intro:2a0e18dd55873707",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-intro:8a79dd0982ba0a83",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-intro:94629bef8b7c33a3",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-parade:e716a3a165bb582f",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-pillars:50ca265a4a671de2",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-rooftop:a1c72091dacec91b",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-rooftop:bc3b9f38a7f3149c",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-rooftop:f0ad0dd2efd21b5a",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-sky-row:a75a70e8df142b4c",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-twin-beams:61e80d2516f9a3a",
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-twin-beams:8aafcfe71692741b",
+    "combo-stairs-pig:33e8c3d14b1859bb>split-floors:962e8de77a80a49",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-gatekeeper:cf8cbc6686080ef4",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-guard:541e852f58dd7b25",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-guard:639d0f7a98a61c00",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-guard:af25522616c892a",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-high-low:62f169218ad47661",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-high-low:d5dde6c53a1a13a1",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-intro:8614d49cea2b3788",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-intro:b363260c7f9d37cc",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-intro:eae615f34ca330c9",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-parade:23933793acbf65b3",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-pillars:88db9711e9735b49",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-rooftop:14cf4c8fa65e9901",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-rooftop:6b09805e63955d8a",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-rooftop:a5648606e2c896a8",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-sky-row:c1ada5cbbabd8017",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-twin-beams:5e14f6ca6b713ce",
+    "combo-stairs-pig:bb42d25f30f8196f>pig-twin-beams:ddbb4064c8ae1e64",
+    "combo-stairs-pig:bb42d25f30f8196f>split-floors:60a3188e755981bc",
+    "pig-gatekeeper:3f8471c4ee3e34ae>combo-gate-pig:6460fc06a4a4ccb6",
+    "pig-gatekeeper:3f8471c4ee3e34ae>split-floors:962e8de77a80a49",
+    "pig-gatekeeper:cf8cbc6686080ef4>combo-cage-pig:1d37ea9d24d51613",
+    "pig-gatekeeper:cf8cbc6686080ef4>split-floors:60a3188e755981bc",
+    "pig-guard:42b77e6dac035e49>combo-gate-pig:6460fc06a4a4ccb6",
+    "pig-guard:42b77e6dac035e49>split-floors:962e8de77a80a49",
+    "pig-guard:541e852f58dd7b25>combo-cage-pig:1d37ea9d24d51613",
+    "pig-guard:541e852f58dd7b25>split-floors:60a3188e755981bc",
+    "pig-guard:639d0f7a98a61c00>combo-cage-pig:1d37ea9d24d51613",
+    "pig-guard:639d0f7a98a61c00>split-floors:60a3188e755981bc",
+    "pig-guard:6f165e24b5c541a4>combo-gate-pig:6460fc06a4a4ccb6",
+    "pig-guard:6f165e24b5c541a4>split-floors:962e8de77a80a49",
+    "pig-guard:af25522616c892a>combo-cage-pig:1d37ea9d24d51613",
+    "pig-guard:af25522616c892a>split-floors:60a3188e755981bc",
+    "pig-guard:db3010ebf5238a1>combo-gate-pig:6460fc06a4a4ccb6",
+    "pig-guard:db3010ebf5238a1>split-floors:962e8de77a80a49",
+    "pig-high-low:43c3ac647e1c7090>combo-cage-pig:80a97108c9a25f82",
+    "pig-high-low:43c3ac647e1c7090>combo-gate-pig:6460fc06a4a4ccb6",
+    "pig-high-low:43c3ac647e1c7090>split-floors:962e8de77a80a49",
+    "pig-high-low:d5dde6c53a1a13a1>combo-cage-pig:1d37ea9d24d51613",
+    "pig-high-low:d5dde6c53a1a13a1>combo-gate-pig:873252d29bf95e24",
+    "pig-high-low:d5dde6c53a1a13a1>split-floors:60a3188e755981bc",
+    "pig-intro:2a0e18dd55873707>combo-gate-pig:6460fc06a4a4ccb6",
+    "pig-intro:2a0e18dd55873707>split-floors:962e8de77a80a49",
+    "pig-intro:8614d49cea2b3788>combo-cage-pig:1d37ea9d24d51613",
+    "pig-intro:8614d49cea2b3788>split-floors:60a3188e755981bc",
+    "pig-intro:8a79dd0982ba0a83>combo-gate-pig:6460fc06a4a4ccb6",
+    "pig-intro:8a79dd0982ba0a83>split-floors:962e8de77a80a49",
+    "pig-intro:94629bef8b7c33a3>combo-gate-pig:6460fc06a4a4ccb6",
+    "pig-intro:94629bef8b7c33a3>split-floors:962e8de77a80a49",
+    "pig-intro:b363260c7f9d37cc>combo-cage-pig:1d37ea9d24d51613",
+    "pig-intro:b363260c7f9d37cc>split-floors:60a3188e755981bc",
+    "pig-intro:eae615f34ca330c9>combo-cage-pig:1d37ea9d24d51613",
+    "pig-intro:eae615f34ca330c9>split-floors:60a3188e755981bc",
+    "pig-parade:23933793acbf65b3>combo-cage-pig:1d37ea9d24d51613",
+    "pig-parade:23933793acbf65b3>split-floors:60a3188e755981bc",
+    "pig-parade:e716a3a165bb582f>combo-gate-pig:6460fc06a4a4ccb6",
+    "pig-parade:e716a3a165bb582f>split-floors:962e8de77a80a49",
+    "pig-pillars:50ca265a4a671de2>combo-gate-pig:6460fc06a4a4ccb6",
+    "pig-rooftop:14cf4c8fa65e9901>combo-cage-pig:1d37ea9d24d51613",
+    "pig-rooftop:14cf4c8fa65e9901>split-floors:60a3188e755981bc",
+    "pig-rooftop:6b09805e63955d8a>combo-cage-pig:1d37ea9d24d51613",
+    "pig-rooftop:6b09805e63955d8a>split-floors:60a3188e755981bc",
+    "pig-rooftop:a1c72091dacec91b>combo-gate-pig:6460fc06a4a4ccb6",
+    "pig-rooftop:a1c72091dacec91b>split-floors:962e8de77a80a49",
+    "pig-rooftop:a5648606e2c896a8>combo-cage-pig:1d37ea9d24d51613",
+    "pig-rooftop:a5648606e2c896a8>split-floors:60a3188e755981bc",
+    "pig-rooftop:bc3b9f38a7f3149c>combo-gate-pig:6460fc06a4a4ccb6",
+    "pig-rooftop:bc3b9f38a7f3149c>split-floors:962e8de77a80a49",
+    "pig-rooftop:f0ad0dd2efd21b5a>combo-gate-pig:6460fc06a4a4ccb6",
+    "pig-rooftop:f0ad0dd2efd21b5a>split-floors:962e8de77a80a49",
+    "pig-sky-row:a75a70e8df142b4c>combo-gate-pig:6460fc06a4a4ccb6",
+    "pig-sky-row:a75a70e8df142b4c>split-floors:962e8de77a80a49",
+    "pig-sky-row:c1ada5cbbabd8017>split-floors:60a3188e755981bc",
+    "pig-twin-beams:61e80d2516f9a3a>combo-gate-pig:6460fc06a4a4ccb6",
+    "pig-twin-beams:8aafcfe71692741b>combo-gate-pig:6460fc06a4a4ccb6"
+  ],
+  "starts": {
+    "pig-intro:8a79dd0982ba0a83>split-floors:962e8de77a80a49": [
+      414,
+      374,
+      350
+    ],
+    "pig-intro:8a79dd0982ba0a83>combo-gate-pig:6460fc06a4a4ccb6": [
+      422,
+      318,
+      358
+    ],
+    "pig-intro:2a0e18dd55873707>split-floors:962e8de77a80a49": [
+      318,
+      302,
+      310
+    ],
+    "pig-intro:2a0e18dd55873707>combo-gate-pig:6460fc06a4a4ccb6": [
+      406,
+      350,
+      326
+    ],
+    "pig-intro:94629bef8b7c33a3>split-floors:962e8de77a80a49": [
+      326,
+      406,
+      438
+    ],
+    "pig-intro:94629bef8b7c33a3>combo-gate-pig:6460fc06a4a4ccb6": [
+      342,
+      486,
+      422
+    ],
+    "pig-guard:42b77e6dac035e49>split-floors:962e8de77a80a49": [
+      326,
+      190,
+      174
+    ],
+    "pig-guard:42b77e6dac035e49>combo-gate-pig:6460fc06a4a4ccb6": [
+      214,
+      190,
+      206
+    ],
+    "pig-guard:db3010ebf5238a1>split-floors:962e8de77a80a49": [
+      326,
+      254,
+      286
+    ],
+    "pig-guard:db3010ebf5238a1>combo-gate-pig:6460fc06a4a4ccb6": [
+      286,
+      254
+    ],
+    "pig-guard:6f165e24b5c541a4>split-floors:962e8de77a80a49": [
+      110,
+      222,
+      206
+    ],
+    "pig-guard:6f165e24b5c541a4>combo-gate-pig:6460fc06a4a4ccb6": [
+      278,
+      262
+    ],
+    "pig-pillars:50ca265a4a671de2>combo-gate-pig:6460fc06a4a4ccb6": [
+      534,
+      494
+    ],
+    "pig-high-low:43c3ac647e1c7090>split-floors:962e8de77a80a49": [
+      414,
+      406
+    ],
+    "pig-high-low:43c3ac647e1c7090>combo-gate-pig:6460fc06a4a4ccb6": [
+      414,
+      406
+    ],
+    "pig-high-low:43c3ac647e1c7090>combo-cage-pig:80a97108c9a25f82": [
+      406
+    ],
+    "pig-parade:e716a3a165bb582f>split-floors:962e8de77a80a49": [
+      374,
+      358,
+      398
+    ],
+    "pig-parade:e716a3a165bb582f>combo-gate-pig:6460fc06a4a4ccb6": [
+      358,
+      398
+    ],
+    "pig-rooftop:a1c72091dacec91b>split-floors:962e8de77a80a49": [
+      398,
+      438
+    ],
+    "pig-rooftop:a1c72091dacec91b>combo-gate-pig:6460fc06a4a4ccb6": [
+      342,
+      486,
+      478
+    ],
+    "pig-rooftop:f0ad0dd2efd21b5a>split-floors:962e8de77a80a49": [
+      382,
+      414,
+      446
+    ],
+    "pig-rooftop:f0ad0dd2efd21b5a>combo-gate-pig:6460fc06a4a4ccb6": [
+      566,
+      446,
+      454
+    ],
+    "pig-rooftop:bc3b9f38a7f3149c>split-floors:962e8de77a80a49": [
+      430,
+      534
+    ],
+    "pig-rooftop:bc3b9f38a7f3149c>combo-gate-pig:6460fc06a4a4ccb6": [
+      422,
+      590,
+      486
+    ],
+    "pig-twin-beams:61e80d2516f9a3a>combo-gate-pig:6460fc06a4a4ccb6": [
+      134,
+      174
+    ],
+    "pig-twin-beams:8aafcfe71692741b>combo-gate-pig:6460fc06a4a4ccb6": [
+      398,
+      438,
+      366
+    ],
+    "pig-sky-row:a75a70e8df142b4c>split-floors:962e8de77a80a49": [
+      198,
+      174
+    ],
+    "pig-sky-row:a75a70e8df142b4c>combo-gate-pig:6460fc06a4a4ccb6": [
+      174,
+      166,
+      198
+    ],
+    "pig-gatekeeper:3f8471c4ee3e34ae>split-floors:962e8de77a80a49": [
+      582,
+      342,
+      430
+    ],
+    "pig-gatekeeper:3f8471c4ee3e34ae>combo-gate-pig:6460fc06a4a4ccb6": [
+      454,
+      374,
+      358
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>split-floors:962e8de77a80a49": [
+      398,
+      438,
+      62
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-intro:8a79dd0982ba0a83": [
+      398,
+      62
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-intro:2a0e18dd55873707": [
+      398,
+      62
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-intro:94629bef8b7c33a3": [
+      398,
+      350
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-guard:42b77e6dac035e49": [
+      398,
+      62
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-guard:db3010ebf5238a1": [
+      62,
+      398
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-guard:6f165e24b5c541a4": [
+      350,
+      62,
+      398
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-pillars:50ca265a4a671de2": [
+      398,
+      62,
+      438
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-high-low:43c3ac647e1c7090": [
+      398,
+      62
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-parade:e716a3a165bb582f": [
+      62,
+      350
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-rooftop:a1c72091dacec91b": [
+      62,
+      350,
+      398
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-rooftop:f0ad0dd2efd21b5a": [
+      62
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-rooftop:bc3b9f38a7f3149c": [
+      398,
+      350,
+      62
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-twin-beams:61e80d2516f9a3a": [
+      398,
+      62
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-twin-beams:8aafcfe71692741b": [
+      398,
+      350
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-sky-row:a75a70e8df142b4c": [
+      350,
+      62,
+      398
+    ],
+    "combo-stairs-pig:33e8c3d14b1859bb>pig-gatekeeper:3f8471c4ee3e34ae": [
+      398,
+      62,
+      350
+    ],
+    "pig-intro:eae615f34ca330c9>split-floors:60a3188e755981bc": [
+      381,
+      429
+    ],
+    "pig-intro:eae615f34ca330c9>combo-cage-pig:1d37ea9d24d51613": [
+      429
+    ],
+    "pig-intro:b363260c7f9d37cc>split-floors:60a3188e755981bc": [
+      405,
+      429
+    ],
+    "pig-intro:b363260c7f9d37cc>combo-cage-pig:1d37ea9d24d51613": [
+      405
+    ],
+    "pig-intro:8614d49cea2b3788>split-floors:60a3188e755981bc": [
+      477
+    ],
+    "pig-intro:8614d49cea2b3788>combo-cage-pig:1d37ea9d24d51613": [
+      477
+    ],
+    "pig-guard:639d0f7a98a61c00>split-floors:60a3188e755981bc": [
+      117
+    ],
+    "pig-guard:639d0f7a98a61c00>combo-cage-pig:1d37ea9d24d51613": [
+      117
+    ],
+    "pig-guard:af25522616c892a>split-floors:60a3188e755981bc": [
+      189,
+      165
+    ],
+    "pig-guard:af25522616c892a>combo-cage-pig:1d37ea9d24d51613": [
+      213,
+      249
+    ],
+    "pig-guard:541e852f58dd7b25>split-floors:60a3188e755981bc": [
+      225,
+      153
+    ],
+    "pig-guard:541e852f58dd7b25>combo-cage-pig:1d37ea9d24d51613": [
+      81,
+      153
+    ],
+    "pig-high-low:d5dde6c53a1a13a1>split-floors:60a3188e755981bc": [
+      513,
+      585
+    ],
+    "pig-high-low:d5dde6c53a1a13a1>combo-gate-pig:873252d29bf95e24": [
+      585,
+      513
+    ],
+    "pig-high-low:d5dde6c53a1a13a1>combo-cage-pig:1d37ea9d24d51613": [
+      501,
+      513
+    ],
+    "pig-parade:23933793acbf65b3>split-floors:60a3188e755981bc": [
+      417,
+      429
+    ],
+    "pig-parade:23933793acbf65b3>combo-cage-pig:1d37ea9d24d51613": [
+      429,
+      381
+    ],
+    "pig-rooftop:a5648606e2c896a8>split-floors:60a3188e755981bc": [
+      513,
+      477
+    ],
+    "pig-rooftop:a5648606e2c896a8>combo-cage-pig:1d37ea9d24d51613": [
+      525,
+      513
+    ],
+    "pig-rooftop:6b09805e63955d8a>split-floors:60a3188e755981bc": [
+      585,
+      621
+    ],
+    "pig-rooftop:6b09805e63955d8a>combo-cage-pig:1d37ea9d24d51613": [
+      597,
+      585
+    ],
+    "pig-rooftop:14cf4c8fa65e9901>split-floors:60a3188e755981bc": [
+      621,
+      513
+    ],
+    "pig-rooftop:14cf4c8fa65e9901>combo-cage-pig:1d37ea9d24d51613": [
+      645,
+      561
+    ],
+    "pig-sky-row:c1ada5cbbabd8017>split-floors:60a3188e755981bc": [
+      117
+    ],
+    "pig-gatekeeper:cf8cbc6686080ef4>split-floors:60a3188e755981bc": [
+      393
+    ],
+    "pig-gatekeeper:cf8cbc6686080ef4>combo-cage-pig:1d37ea9d24d51613": [
+      525,
+      429
+    ],
+    "combo-gate-pig:873252d29bf95e24>pig-pillars:88db9711e9735b49": [
+      93
+    ],
+    "combo-gate-pig:873252d29bf95e24>pig-high-low:62f169218ad47661": [
+      345,
+      93
+    ],
+    "combo-gate-pig:873252d29bf95e24>pig-high-low:d5dde6c53a1a13a1": [
+      489,
+      429
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>split-floors:60a3188e755981bc": [
+      429,
+      357
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-intro:eae615f34ca330c9": [
+      441,
+      489
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-intro:b363260c7f9d37cc": [
+      489
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-intro:8614d49cea2b3788": [
+      441,
+      489
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-guard:639d0f7a98a61c00": [
+      501,
+      417
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-guard:af25522616c892a": [
+      357,
+      417
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-guard:541e852f58dd7b25": [
+      357,
+      417
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-pillars:88db9711e9735b49": [
+      441,
+      489
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-high-low:62f169218ad47661": [
+      357,
+      417
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-high-low:d5dde6c53a1a13a1": [
+      441,
+      357
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-parade:23933793acbf65b3": [
+      357,
+      489
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-rooftop:a5648606e2c896a8": [
+      489
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-rooftop:6b09805e63955d8a": [
+      489
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-rooftop:14cf4c8fa65e9901": [
+      489
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-twin-beams:ddbb4064c8ae1e64": [
+      501,
+      417
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-twin-beams:5e14f6ca6b713ce": [
+      501,
+      489
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-sky-row:c1ada5cbbabd8017": [
+      357,
+      417
+    ],
+    "combo-stairs-pig:bb42d25f30f8196f>pig-gatekeeper:cf8cbc6686080ef4": [
+      489
+    ]
+  }
+}

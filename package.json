@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.mjs",
+    "audit:pig-transitions": "node scripts/audit-pig-transitions.mjs",
     "deploy": "bash deploy/publish.sh"
   },
   "dependencies": {

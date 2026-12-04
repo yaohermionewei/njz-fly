@@ -2,12 +2,16 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { KeycapButton, PixelIcon } from './PixelUI';
 import { drawResultModal, measureResultModalTitle, prepareResultCard, resultCardBlob, RESULT_MODAL_CONTENT, RESULT_MODAL_HEIGHT, RESULT_MODAL_WIDTH } from './resultCardArt';
 import { resultTallyAt, resultTitle, type ResultRecord } from './resultTally';
+import type { SongInfo } from './songCatalog';
+import { WEEKLY_RANK_DISPLAY_LIMIT, type WeeklyRank, type WeeklyRankDisplay } from './xhsWeeklyRank';
 
 interface ResultModalProps extends ResultRecord {
+  song: Pick<SongInfo, 'title' | 'artist'>;
   onRetry: () => void;
   onHome: () => void;
   onTick: (progress: number) => void;
   onDone: () => void;
+  weeklyRank?: WeeklyRankDisplay;
   /** Preview replays the exact modal, including its entrance and tally. */
   onReplay?: () => void;
 }
@@ -44,7 +48,7 @@ function ResultHomeButton({ ready, failed, onClick }: { ready: boolean; failed: 
 }
 
 const ResultModal: React.FC<ResultModalProps> = (props) => {
-  const { failed, leadMember, score, sticks, pigs, progress, onRetry, onHome, onReplay } = props;
+  const { failed, leadMember, score, sticks, pigs, progress, song, onRetry, onHome, onReplay, weeklyRank = null } = props;
   const record = { failed, leadMember, score, sticks, pigs, progress };
   const overlayRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -56,7 +60,8 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
   const [shareToast, setShareToast] = useState<{ message: string } | null>(null);
   const [sharing, setSharing] = useState(false);
   const [values, setValues] = useState(() => resultTallyAt(record, 0));
-  const shareFile = useRef<File | null>(null);
+  const shareRank = typeof weeklyRank === 'number' ? weeklyRank : null;
+  const shareFile = useRef<{ rank: WeeklyRank | null; file: File } | null>(null);
 
   useEffect(() => {
     if (!shareToast) return;
@@ -85,11 +90,20 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
     void prepareResultCard().then(loaded => { if (!cancelled) setAssets(loaded); }).catch(() => {
       if (!cancelled) setError('图片加载失败，请刷新重试');
     });
-    void resultCardBlob(record).then(blob => {
-      if (!cancelled) shareFile.current = new File([blob], `飞越冬夜-${failed ? '再试一次' : '飞越成功'}.png`, { type: 'image/png' });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    shareFile.current = null;
+    void resultCardBlob(record, song, shareRank).then(blob => {
+      if (!cancelled) shareFile.current = {
+        rank: shareRank,
+        file: new File([blob], `飞越冬夜-${failed ? '再试一次' : '飞越成功'}.png`, { type: 'image/png' }),
+      };
     }).catch(() => {});
     return () => { cancelled = true; };
-  }, [failed, leadMember, score, sticks, pigs, progress]);
+  }, [failed, leadMember, score, sticks, pigs, progress, song, shareRank]);
 
   useEffect(() => {
     if (!assets || !canvasRef.current) return;
@@ -99,7 +113,7 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
       if (start < 0) start = now;
       const elapsed = now - start;
       const tally = resultTallyAt(record, elapsed);
-      drawResultModal(canvas, assets, record, tally, elapsed);
+      drawResultModal(canvas, assets, record, song, tally, elapsed, undefined, callbacks.current.weeklyRank);
       // Sound uses the very same clock and starts on the first visible frame.
       if (!tally.landed && now - lastTick >= 55) {
         callbacks.current.onTick(tally.progress);
@@ -116,18 +130,20 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
       }
       frame = requestAnimationFrame(update);
     };
-    drawResultModal(canvas, assets, record, resultTallyAt(record, 0), 0);
+    drawResultModal(canvas, assets, record, song, resultTallyAt(record, 0), 0);
     frame = requestAnimationFrame(update);
     overlayRef.current?.focus({ preventScroll: true });
     return () => cancelAnimationFrame(frame);
-  }, [assets, failed, leadMember, score, sticks, pigs, progress]);
+  }, [assets, failed, leadMember, score, sticks, pigs, progress, song]);
 
   const share = async () => {
     if (sharing) return;
     setSharing(true);
     setShareToast(null);
     try {
-      const file = shareFile.current ?? new File([await resultCardBlob(record)], '飞越冬夜.png', { type: 'image/png' });
+      const cached = shareFile.current;
+      const file = cached?.rank === shareRank ? cached.file
+        : new File([await resultCardBlob(record, song, shareRank)], '飞越冬夜.png', { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: '飞越冬夜', text: `${resultTitle(failed)} · 总分 ${score}` });
       } else {
@@ -147,7 +163,7 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
       <div className="landscape-result-frame" style={{ width: RESULT_MODAL_WIDTH * fit, height: RESULT_MODAL_HEIGHT * fit }}>
         <div className="landscape-result-fit" style={{ transform: `scale(${fit})` }}>
           <div className={`landscape-result-card${assets ? ' result-landscape-enter' : ''}`}>
-            <canvas ref={canvasRef} width={RESULT_MODAL_WIDTH * 2} height={RESULT_MODAL_HEIGHT * 2} role="img" aria-label={`${resultTitle(failed)}，总分 ${score}，应援棒 ${sticks}，暴击方猪 ${pigs}，歌曲完成 ${Math.round(progress * 100)}%`} />
+            <canvas ref={canvasRef} width={RESULT_MODAL_WIDTH * 2} height={RESULT_MODAL_HEIGHT * 2} role="img" aria-label={`${resultTitle(failed)}，总分 ${score}，歌曲 ${song.title}，歌手 ${song.artist}，应援棒 ${sticks}，暴击方猪 ${pigs}，歌曲完成 ${Math.round(progress * 100)}%`} />
             {!assets && <div className="result-loading">{error || '正在展开战报…'}</div>}
             <ResultHomeButton ready={!!assets} failed={failed} onClick={onHome} />
             <div className="landscape-result-actions" style={{ top: RESULT_MODAL_CONTENT.actionsTop }}>
@@ -171,6 +187,10 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
         <dt>暴击方猪</dt><dd data-result-value="pigs">{values.pigs}</dd>
         <dt>歌曲完成</dt><dd data-result-value="percent">{values.percent}%</dd>
       </dl>
+      <div className="sr-only" aria-live="polite">
+        {values.landed && weeklyRank !== null && (weeklyRank === 'loading' ? '查询本曲周榜中'
+          : weeklyRank > WEEKLY_RANK_DISPLAY_LIMIT ? `本曲周榜 ${WEEKLY_RANK_DISPLAY_LIMIT} 名以外` : `本曲周榜第 ${weeklyRank} 名`)}
+      </div>
     </div>
   );
 };

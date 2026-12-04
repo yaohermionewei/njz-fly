@@ -1,5 +1,6 @@
 import { buildPhoneLayout, validatePhoneLayout, type PickupRoute } from './phoneLayouts';
-import { pigScaleFor } from './displayProfile';
+import { pigScaleFor, PHONE_ENTITY_SCALE, PHONE_PIG_SCALE } from './displayProfile';
+import { pigPhysicsKey, pigTransitionAllowed } from './pigTransitionRules';
 
 /**
  * Hand-authored level segments, a reachability solver and a song-aware
@@ -41,6 +42,13 @@ export const PIG_HEIGHT = 68;
 export const PIG_HIT_SCALE = 0.8;
 export const COIN_PICKUP_RADIUS = 20;
 export const COIN_SPACING = 58;
+
+/** Changing movement/combat/geometry invalidates the precomputed certificates. */
+export const PIG_TRANSITION_PHYSICS_KEY = pigPhysicsKey([
+  WORLD_HEIGHT, CRUISE_SPEED, PLAYER_SPEED, PLAYER_SIZE, PLAYER_HIT, PLAYER_MIN_Y,
+  PIPE_HIT_THICKNESS, PIPE_THICKNESS, PIG_WIDTH, PIG_HEIGHT, PIG_HIT_SCALE,
+  PHONE_ENTITY_SCALE, PHONE_PIG_SCALE,
+]);
 
 export type PipeFacing = 'up' | 'down' | 'left' | 'right';
 export type CoinRole = 'guide' | 'reward' | 'risk' | 'kill' | 'bonus' | 'heal' | 'riskHeal' | 'power' | 'morph';
@@ -1348,6 +1356,8 @@ interface DirectorState {
   entry: Uint8Array;
   maxTier: Map<SegmentTheme, number>;
   entityScale: number;
+  /** Reachable entry of the most recently accepted segment, before its exit. */
+  lastEntry?: Uint8Array;
 }
 
 function tryPlace(state: DirectorState, segment: SegmentDef, section: string, mirrorFirst: boolean): boolean {
@@ -1355,10 +1365,19 @@ function tryPlace(state: DirectorState, segment: SegmentDef, section: string, mi
   for (const mirrored of options) {
     const content = buildSegment(segment, mirrored, state.random, state.entityScale, state.entry);
     if (state.entityScale > 1 && validatePhoneLayout(content, segmentWidth(segment, state.entityScale)).length) continue;
+    // Crossable is not enough: consecutive pig segments must also have an
+    // audited, damage-free chain through BOTH complete layouts.
+    // Two pairwise witnesses need not be one compatible three-segment route.
+    // Leave a non-pig segment between independently certified pairs.
+    if (content.pigs.length && state.plan.at(-1)?.content.pigs.length && state.plan.at(-2)?.content.pigs.length) continue;
+    const combatStarts = content.pigs.length && state.plan.at(-1)?.content.pigs.length && state.lastEntry
+      ? Array.from(state.lastEntry).flatMap((reachable, row) => reachable ? [solverRowY(row)] : []) : undefined;
+    if (!pigTransitionAllowed(state.plan.at(-1), { segment, content }, PIG_TRANSITION_PHYSICS_KEY, combatStarts)) continue;
     const result = solveSegment(content, segmentWidth(segment, state.entityScale), state.entry);
     if (!result.ok) continue;
     state.plan.push({ segment, mirrored, startBar: state.bar, section, content });
     state.bar += segment.bars;
+    state.lastEntry = state.entry;
     state.entry = result.exit;
     state.maxTier.set(segment.theme, Math.max(state.maxTier.get(segment.theme) ?? 0, segment.tier));
     return true;
@@ -1425,18 +1444,22 @@ function fillSection(state: DirectorState, section: SongSection) {
       const content = buildSegment(rest, false, state.random, state.entityScale, state.entry);
       state.plan.push({ segment: rest, mirrored: false, startBar: state.bar, section: section.name, content });
       state.bar += 1;
+      state.lastEntry = state.entry;
       state.entry = solveSegment(content, segmentWidth(rest, state.entityScale), state.entry).exit;
     }
   }
 }
 
-/** Plans the whole song. Later bars (if the music cannot play) loop the chorus. */
-export function planSong(seed: number, entityScale = 1): PlannedSegment[] {
+/**
+ * Plans the whole song from its sections (Supernatural's by default; other
+ * songs pass their own chart). Later bars (if the music cannot play) loop the chorus.
+ */
+export function planSong(seed: number, entityScale = 1, sections: SongSection[] = SONG_SECTIONS): PlannedSegment[] {
   const state: DirectorState = { random: createRandom(seed), plan: [], bar: 0, entry: fullEntry(), maxTier: new Map(), entityScale };
-  SONG_SECTIONS.forEach((section) => fillSection(state, section));
+  sections.forEach((section) => fillSection(state, section));
   placeHearts(state.plan, state.random);
   placeSunflowers(state.plan);
-  placeMorphs(state.plan);
+  placeMorphs(state.plan, sections.reduce((sum, section) => sum + section.bars, 0));
   return state.plan;
 }
 
@@ -1511,17 +1534,17 @@ function placeSunflowers(plan: PlannedSegment[]) {
 /** Members in the roster; index 0 (Blue) is who the run starts as. */
 export const MEMBER_COUNT = 5;
 
-/** Bars between member tokens: 10 equal turns over the 80 playable bars. */
+/** Bars between member tokens: Supernatural's 80 playable bars give 9 tokens (longer songs get more). */
 export const MORPH_EVERY_BARS = 8;
 
 /**
- * A member token every 8 bars (bars 8, 16, … 72), so the five members take
+ * A member token every 8 bars (bars 8, 16, … before the empty ending bars), so the five members take
  * equal turns in a fixed cycle: Blue, Green, Pink, Yellow, Purple, Blue, …
  * Each token swaps the pickup nearest its bar (guide sticks preferred), which
  * the solver already proved reachable.
  */
-function placeMorphs(plan: PlannedSegment[]) {
-  const lastBar = SONG_TOTAL_BARS - 4;
+function placeMorphs(plan: PlannedSegment[], totalBars: number) {
+  const lastBar = totalBars - 4;
   for (let turn = 1; turn * MORPH_EVERY_BARS < lastBar; turn += 1) {
     const target = turn * MORPH_EVERY_BARS;
     let best: { planned: PlannedSegment; coin: CoinSpec; cost: number } | undefined;
@@ -1542,11 +1565,17 @@ const isPickup = (coin: CoinSpec) => coin.role === 'reward' || coin.role === 'bo
 /** Continues a plan beyond the song with chorus-style sections. */
 export function extendPlan(plan: PlannedSegment[], seed: number, bars = 24): PlannedSegment[] {
   const last = plan.at(-1);
+  let entry = fullEntry(), lastEntry = entry;
+  for (const planned of plan) {
+    lastEntry = entry;
+    entry = solveSegment(planned.content, segmentWidth(planned.segment, planned.content.entityScale ?? 1), entry).exit;
+  }
   const state: DirectorState = {
     random: createRandom(seed),
     plan: [...plan],
     bar: last ? last.startBar + last.segment.bars : 0,
-    entry: fullEntry(),
+    entry,
+    lastEntry,
     maxTier: new Map(plan.map((planned) => [planned.segment.theme, 3] as const)),
     entityScale: last?.content.entityScale ?? 1,
   };

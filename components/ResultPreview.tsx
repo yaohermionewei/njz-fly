@@ -3,12 +3,17 @@ import ResultModal from './ResultModal';
 import { KeycapButton, PixelIcon } from './PixelUI';
 import { prepareResultCard } from './resultCardArt';
 import { readPhoneDevice } from './displayProfile';
+import { SONGS } from './songCatalog';
+import { weeklyRankPreview } from './xhsWeeklyRank';
 import bottom from '../NJZPowerpuffGirls/bottom1.webp';
 import middle from '../NJZPowerpuffGirls/middle1.webp';
 import top from '../NJZPowerpuffGirls/top.webp';
 
-const phonePreview = import.meta.env.DEV && typeof window !== 'undefined'
-  && new URLSearchParams(window.location.search).get('device') === 'phone';
+const previewParams = import.meta.env.DEV && typeof window !== 'undefined'
+  ? new URLSearchParams(window.location.search) : null;
+const phonePreview = previewParams?.get('device') === 'phone';
+const previewRank = weeklyRankPreview(previewParams?.get('rank') ?? null);
+const previewSong = SONGS.find(song => song.id === previewParams?.get('song')) ?? SONGS[0];
 
 /** A gesture starts sound and the real modal together; no gameplay or BGM. */
 const ResultPreview: React.FC<{ failed: boolean }> = ({ failed }) => {
@@ -82,6 +87,8 @@ const ResultPreview: React.FC<{ failed: boolean }> = ({ failed }) => {
         <KeycapButton width={184} height={48} snow={false} onClick={play} disabled={!ready} aria-label="播放结算动效" title="播放结算动效"><PixelIcon name="playSolid" size={18} />{ready ? '播放动效' : error || '加载中…'}</KeycapButton>
       </div> : <ResultModal key={take}
         failed={failed} leadMember={1} score={failed ? 1863 : 4860} sticks={failed ? 155 : 286} pigs={failed ? 10 : 24} progress={failed ? .23 : 1}
+        song={previewSong}
+        weeklyRank={previewRank}
         onRetry={play} onHome={() => { window.location.href = '/'; }} onReplay={play} onTick={onTick} onDone={onDone}
       />}
     </main>
