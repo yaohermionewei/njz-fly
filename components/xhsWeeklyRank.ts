@@ -18,7 +18,7 @@ interface XhsBridge {
   miniTool?: MiniTool;
 }
 
-// Each playable song must have its own board. VITE_XHS_RANK_BOARDS lists the
+// Each playable song must have its own board. The configuration lists the
 // complete catalog's assignments, such as supernatural:1,ditto:2.
 export function weeklyRankBoard(songId: string, catalog: readonly string[], configuration?: string) {
   if (!configuration || catalog.length > 5) return undefined;
@@ -60,6 +60,13 @@ function errorCode(error: unknown) {
   return error && typeof error === 'object' && 'errCode' in error ? error.errCode : undefined;
 }
 
+export async function getXhsClientVersion() {
+  const xhs = (window as Window & { xhs?: XhsBridge }).xhs;
+  const build = buildVersion(xhs?.launchOptions)
+    ?? (typeof xhs?.miniTool?.getLaunchOptions === 'function' ? buildVersion(await xhs.miniTool.getLaunchOptions()) : null);
+  return build === null ? null : Math.floor(build / 1000);
+}
+
 // Returns null immediately in the ordinary web game; a request only exists when
 // the native bridge is present. The API reports the player's best rank this week.
 export function submitWeeklyRank(board: Board, score: number): Promise<WeeklyRank | null> | null {
@@ -71,9 +78,8 @@ export function submitWeeklyRank(board: Board, score: number): Promise<WeeklyRan
   const submit = miniTool.submitScore.bind(miniTool);
   const getRank = miniTool.getMyRank.bind(miniTool);
   return (async () => {
-    const version = buildVersion(xhs?.launchOptions)
-      ?? (typeof miniTool.getLaunchOptions === 'function' ? buildVersion(await miniTool.getLaunchOptions()) : null);
-    if (version === null || Math.floor(version / 1000) < 9510) return null;
+    const version = await getXhsClientVersion();
+    if (version === null || version < 9510) return null;
 
     try {
       await submit({ board, score });

@@ -1,3 +1,4 @@
+import { IS_XIAOHONGSHU } from './gameEdition';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ResultModal from './ResultModal';
 import { KeycapButton, PixelIcon } from './PixelUI';
@@ -12,7 +13,7 @@ import top from '../NJZPowerpuffGirls/top.webp';
 const previewParams = import.meta.env.DEV && typeof window !== 'undefined'
   ? new URLSearchParams(window.location.search) : null;
 const phonePreview = previewParams?.get('device') === 'phone';
-const previewRank = weeklyRankPreview(previewParams?.get('rank') ?? null);
+const previewRank = IS_XIAOHONGSHU ? weeklyRankPreview(previewParams?.get('rank') ?? null) : null;
 const previewSong = SONGS.find(song => song.id === previewParams?.get('song')) ?? SONGS[0];
 
 /** A gesture starts sound and the real modal together; no gameplay or BGM. */
@@ -22,10 +23,12 @@ const ResultPreview: React.FC<{ failed: boolean }> = ({ failed }) => {
     const updateDevice = () => setIsPhone(phonePreview || readPhoneDevice());
     const pointer = window.matchMedia('(pointer: coarse)');
     window.addEventListener('resize', updateDevice);
-    pointer.addEventListener('change', updateDevice);
+    if (pointer.addEventListener) pointer.addEventListener('change', updateDevice);
+    else pointer.addListener(updateDevice);
     return () => {
       window.removeEventListener('resize', updateDevice);
-      pointer.removeEventListener('change', updateDevice);
+      if (pointer.removeEventListener) pointer.removeEventListener('change', updateDevice);
+      else pointer.removeListener(updateDevice);
     };
   }, []);
   const [ready, setReady] = useState(false);
@@ -89,7 +92,7 @@ const ResultPreview: React.FC<{ failed: boolean }> = ({ failed }) => {
         failed={failed} leadMember={1} score={failed ? 1863 : 4860} sticks={failed ? 155 : 286} pigs={failed ? 10 : 24} progress={failed ? .23 : 1}
         song={previewSong}
         weeklyRank={previewRank}
-        onRetry={play} onHome={() => { window.location.href = '/'; }} onReplay={play} onTick={onTick} onDone={onDone}
+        onRetry={play} onHome={() => { window.location.href = IS_XIAOHONGSHU ? './index.html' : '/'; }} onReplay={play} onTick={onTick} onDone={onDone}
       />}
     </main>
   );

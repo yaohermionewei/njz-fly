@@ -1,3 +1,5 @@
+import { IS_XIAOHONGSHU } from './gameEdition';
+import { watchLayout } from './watchLayout';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { drawPipe } from './pipeArt';
 import { PIG_COMBO_WINDOW_MS, PLAYER_ACCELERATION, PLAYER_RELEASE_DAMPING, PROJECTILE_SPEED, PROJECTILE_COOLDOWN, MAX_PROJECTILES } from './pigCombat';
@@ -35,7 +37,7 @@ import { PICKUP_HEIGHT } from './gameMetrics';
 import { PHONE_ENTITY_SCALE, pigScaleFor, readPhoneDevice } from './displayProfile';
 import { phoneFrameSteps } from './frameTiming';
 
-import { SONGS, readStoredSong, storeSong } from './songCatalog';
+import { SONGS, XHS_BOARD_CONFIG, readStoredSong, storeSong } from './songCatalog';
 import { SQUAD, SQUAD_FRAME_COUNT } from './flightMembers';
 import ResultModal from './ResultModal';
 import SupportPanel from './SupportPanel';
@@ -506,9 +508,7 @@ function useElementHeight<T extends HTMLElement>() {
     if (!element) return;
     const update = () => setHeight(element.clientHeight || 390);
     update();
-    const observer = new ResizeObserver(update);
-    observer.observe(element);
-    return () => observer.disconnect();
+    return watchLayout(update, element);
   }, []);
   return [ref, height] as const;
 }
@@ -869,10 +869,12 @@ const FlightGame: React.FC = () => {
     const updateDevice = () => setIsPhone(phonePreview || readPhoneDevice());
     const pointer = window.matchMedia('(pointer: coarse)');
     window.addEventListener('resize', updateDevice);
-    pointer.addEventListener('change', updateDevice);
+    if (pointer.addEventListener) pointer.addEventListener('change', updateDevice);
+    else pointer.addListener(updateDevice);
     return () => {
       window.removeEventListener('resize', updateDevice);
-      pointer.removeEventListener('change', updateDevice);
+      if (pointer.removeEventListener) pointer.removeEventListener('change', updateDevice);
+      else pointer.removeListener(updateDevice);
     };
   }, []);
   useEffect(() => { void prepareResultCard().catch(() => {}); }, []);
@@ -1193,7 +1195,8 @@ const FlightGame: React.FC = () => {
     setGamePhase('gameover');
     audioRef.current?.pause();
     const score = syncHud();
-    const board = weeklyRankBoard(songRef.current.id, SONGS.map(entry => entry.id), import.meta.env.VITE_XHS_RANK_BOARDS);
+    if (!IS_XIAOHONGSHU) return;
+    const board = weeklyRankBoard(songRef.current.id, SONGS.map(entry => entry.id), XHS_BOARD_CONFIG);
     if (board === undefined) return;
     const params = new URLSearchParams(window.location.search);
     if (['bar', 'flower', 'power', 'health', 'seed'].some(key => params.has(key))) return;
@@ -2380,7 +2383,7 @@ const FlightGame: React.FC = () => {
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1" style={{ filter: 'drop-shadow(0 2px 0 rgba(6, 10, 32, 0.55))' }}>
-          {phase === 'ready' && (
+          {!IS_XIAOHONGSHU && phase === 'ready' && (
             <PixelButton onClick={event => { supportEntryRef.current = event.currentTarget; setHelpOpen(false); setSupportOpen(true); }} className="home-support h-11 px-2 text-[#e8efff]" aria-label="赞赏作者" title="赞赏作者">
               <PixelIcon name="heart" size={20} /><span>赞赏作者</span>
             </PixelButton>
@@ -2424,7 +2427,7 @@ const FlightGame: React.FC = () => {
 
       {phase === 'ready' && <HomeScreen member={homeMember} songIndex={songIndex} songListOpen={songListOpen} isPhone={isPhone} keysEnabled={!helpOpen && !supportOpen} onPick={pickHomeMember} onPickSong={pickHomeSong} onSongListToggle={toggleSongList} onStart={startFromMenu} />}
       {phase === 'ready' && helpOpen && <HelpPanel onClose={() => setHelpOpen(false)} />}
-      {phase === 'ready' && supportOpen && <SupportPanel onClose={closeSupport} />}
+      {!IS_XIAOHONGSHU && phase === 'ready' && supportOpen && <SupportPanel onClose={closeSupport} />}
 
       {/* Pause: a dim veil over the frozen stage and three big square buttons. */}
       {phase === 'paused' && (

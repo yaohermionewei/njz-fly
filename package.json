@@ -10,9 +10,11 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.mjs",
     "audit:pig-transitions": "node scripts/audit-pig-transitions.mjs",
-    "deploy": "bash deploy/publish.sh"
+    "deploy": "bash deploy/publish.sh",
+    "package:xhs": "bash scripts/package-xhs.sh"
   },
   "dependencies": {
+    "core-js": "^3.51.0",
     "lucide-react": "^0.554.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"

@@ -1,3 +1,4 @@
+import { IS_XIAOHONGSHU } from './gameEdition';
 import { pixelSkyTransition } from './skyTexture';
 import { drawResultSnowflake, SNOW_FLAKE_COLORS, type ResultSnowShape } from './snowArt';
 import skylineUrl from '../assets/result-card-skyline.webp';
@@ -76,8 +77,16 @@ export function measureResultModalTitle(context: CanvasRenderingContext2D, faile
 
 async function loadImage(url: string) {
   const image = new Image();
-  image.src = url;
-  await image.decode();
+  if (typeof image.decode === 'function') {
+    image.src = url;
+    await image.decode();
+  } else {
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error('图片加载失败'));
+      image.src = url;
+    });
+  }
   return image;
 }
 
@@ -224,7 +233,7 @@ type ResultSong = Pick<SongInfo, 'title' | 'artist'>;
 
 function drawModalCredit(context: CanvasRenderingContext2D, song: ResultSong, rank: WeeklyRankDisplay) {
   const { left, creditCenter: y } = RESULT_MODAL_CONTENT;
-  const credit = `${song.title} - ${song.artist}`;
+  const credit = IS_XIAOHONGSHU ? `${song.title} - ${song.artist}` : song.title;
   const color = '#f5f9ff';
   const songSize = 14, labelSize = 13.5, rankHeight = 13;
   const rankGap = 10;
@@ -235,7 +244,7 @@ function drawModalCredit(context: CanvasRenderingContext2D, song: ResultSong, ra
   const baseline = Math.round(y + (cap.actualBoundingBoxAscent - cap.actualBoundingBoxDescent) / 2);
   context.fillStyle = color;
   context.fillText(credit, left, baseline);
-  if (rank === null) return;
+  if (rank === null || !IS_XIAOHONGSHU) return;
 
   const end = Math.ceil(left + context.measureText(credit).width);
   context.fillStyle = '#b6c9e890';
@@ -323,7 +332,8 @@ export function drawResultModal(canvas: HTMLCanvasElement, assets: ResultAssets,
 }
 
 function drawShareCredit(context: CanvasRenderingContext2D, song: ResultSong, rank: WeeklyRank | null) {
-  const title = `${song.title} - `;
+  const artist = IS_XIAOHONGSHU || rank !== null ? song.artist : '';
+  const title = artist ? `${song.title} - ` : song.title;
   const label = '周榜';
   const songSize = 21, labelSize = 18.5, rankHeight = 17;
   const rankGap = 16, centerY = 394;
@@ -337,7 +347,7 @@ function drawShareCredit(context: CanvasRenderingContext2D, song: ResultSong, ra
 
   context.font = `${songSize}px NJZPixelZh`;
   const titleWidth = Math.round(context.measureText(title).width);
-  const creditWidth = titleWidth + Math.round(context.measureText(song.artist).width);
+  const creditWidth = titleWidth + Math.round(context.measureText(artist).width);
   const rowWidth = creditWidth + (rankText ? rankGap + labelWidth + rankWidth : 0);
   const left = Math.round((SHARE_WIDTH - rowWidth) / 2);
   // The font's capital height keeps the credit on one baseline for every song.
@@ -345,7 +355,7 @@ function drawShareCredit(context: CanvasRenderingContext2D, song: ResultSong, ra
   const baseline = Math.round(centerY + (cap.actualBoundingBoxAscent - cap.actualBoundingBoxDescent) / 2);
   context.fillStyle = '#f5f9ff';
   context.fillText(title, left, baseline);
-  context.fillText(song.artist, left + titleWidth, baseline);
+  if (artist) context.fillText(artist, left + titleWidth, baseline);
   if (!rankText) return;
 
   const labelX = left + creditWidth + rankGap;

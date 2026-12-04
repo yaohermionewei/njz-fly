@@ -16,6 +16,12 @@ npm run deploy
 
 发布脚本会检查类型、构建、上传到新的版本目录，最后原子切换 `current`。服务器文件由 root 所有，Nginx 只读。脚本不会修改 Nginx 或其他网站；GitHub Actions 仅做检查和归档，不保存本机 SSH 私钥。
 
+## 小红书小工具上传包
+
+运行 `npm run package:xhs`，生成 `dist-xhs/njz-fly-xiaohongshu.zip`。ZIP 根目录有 `index.html`，引用包内的经典脚本和样式。构建只包含五首歌，并按字节核对 ZIP 与解压后文件均小于 10 MB。由于平台允许的包内文件类型未列出 M4A，现有音频以本地 Data URI 随脚本交付。请在平台模拟器及手机 App 确认音乐、排行榜授权和分享。
+
+榜位按 1 至 5 依次对应 Supernatural、Ditto、Attention、All I Want for Christmas Is You、Last Christmas。榜位在 `components/songLibrary.ts` 中维护。平台开通排行榜内测权限并在上传时勾选用户头像昵称授权后，结算可显示本曲周榜。Web 部署继续使用标准构建，曲库保留八首，结算与分享图的歌曲行只显示歌名。
+
 ## 回滚
 
 先用 `ssh ubuntu-gj-sh 'ls -1 /var/www/njzfly/releases'` 找到所需版本。将 `current` 切换到选中的完整版本即可，Nginx无需重启；不要删除仍可能被浏览器使用的旧版本。

@@ -11,3 +11,10 @@ declare module '*.m4a' {
   const src: string;
   export default src;
 }
+
+declare module 'virtual:njz-song-audio' {
+  const sources: Record<string, string>;
+  export default sources;
+}
+
+declare module 'virtual:njz-xhs-startup';

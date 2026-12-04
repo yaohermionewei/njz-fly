@@ -30,3 +30,4 @@ dist-ssr
 ._*
 .cursor/
 .dev-server-check.log
+dist-xhs/

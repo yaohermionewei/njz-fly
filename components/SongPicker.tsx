@@ -1,3 +1,4 @@
+import { watchLayout } from './watchLayout';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PixelIcon } from './PixelUI';
 import type { SongInfo } from './songCatalog';
@@ -30,9 +31,7 @@ function useLayoutSize<T extends HTMLElement>() {
     if (!element) return;
     const update = () => setSize({ width: element.clientWidth, height: element.clientHeight });
     update();
-    const observer = new ResizeObserver(update);
-    observer.observe(element);
-    return () => observer.disconnect();
+    return watchLayout(update, element);
   }, []);
   return [ref, size] as const;
 }
@@ -108,12 +107,10 @@ const Marquee: React.FC<{ children: React.ReactNode; className?: string; style?:
     if (!box || !text) return;
     const update = () => setOverflow(text.scrollWidth > box.clientWidth + 1 ? text.scrollWidth : 0);
     update();
-    const observer = new ResizeObserver(update);
-    observer.observe(box);
-    observer.observe(text);
+    const disconnect = watchLayout(update, box, text);
     // The pixel font may arrive after the first layout.
     void document.fonts?.ready.then(update);
-    return () => observer.disconnect();
+    return disconnect;
   }, [children]);
   const gap = 32;
   const lap = overflow + gap;
@@ -186,9 +183,7 @@ export const SongPicker: React.FC<{
       setSpace(top);
     };
     update();
-    const observer = new ResizeObserver(update);
-    observer.observe(home);
-    return () => observer.disconnect();
+    return watchLayout(update, home);
   }, [open, entryHeight]);
 
   useLayoutEffect(() => {

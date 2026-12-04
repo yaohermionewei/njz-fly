@@ -1,3 +1,6 @@
+import { shareXhsResult } from './xhsSharing';
+import { IS_XIAOHONGSHU } from './gameEdition';
+import { watchLayout } from './watchLayout';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { KeycapButton, PixelIcon } from './PixelUI';
 import { drawResultModal, measureResultModalTitle, prepareResultCard, resultCardBlob, RESULT_MODAL_CONTENT, RESULT_MODAL_HEIGHT, RESULT_MODAL_WIDTH } from './resultCardArt';
@@ -60,7 +63,7 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
   const [shareToast, setShareToast] = useState<{ message: string } | null>(null);
   const [sharing, setSharing] = useState(false);
   const [values, setValues] = useState(() => resultTallyAt(record, 0));
-  const shareRank = typeof weeklyRank === 'number' ? weeklyRank : null;
+  const shareRank = IS_XIAOHONGSHU && typeof weeklyRank === 'number' ? weeklyRank : null;
   const shareFile = useRef<{ rank: WeeklyRank | null; file: File } | null>(null);
 
   useEffect(() => {
@@ -79,10 +82,9 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
       });
     };
     update();
-    const observer = new ResizeObserver(update);
-    observer.observe(overlay);
+    const disconnect = watchLayout(update, overlay);
     window.addEventListener('resize', update);
-    return () => { observer.disconnect(); window.removeEventListener('resize', update); };
+    return () => { disconnect(); window.removeEventListener('resize', update); };
   }, []);
 
   useEffect(() => {
@@ -144,7 +146,9 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
       const cached = shareFile.current;
       const file = cached?.rank === shareRank ? cached.file
         : new File([await resultCardBlob(record, song, shareRank)], '飞越冬夜.png', { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) {
+      if (IS_XIAOHONGSHU) {
+        if (await shareXhsResult(file) === 'saved') setShareToast({ message: '已保存' });
+      } else if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: '飞越冬夜', text: `${resultTitle(failed)} · 总分 ${score}` });
       } else {
         const url = URL.createObjectURL(file), anchor = document.createElement('a');
@@ -153,7 +157,7 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
         setShareToast({ message: '已保存' });
       }
     } catch (cause) {
-      if (!(cause instanceof DOMException && cause.name === 'AbortError')) setShareToast({ message: '保存失败，请重试' });
+      if (!(cause instanceof DOMException && cause.name === 'AbortError')) setShareToast({ message: IS_XIAOHONGSHU ? '暂时无法分享战报' : '保存失败，请重试' });
     } finally { setSharing(false); }
   };
 
@@ -163,7 +167,7 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
       <div className="landscape-result-frame" style={{ width: RESULT_MODAL_WIDTH * fit, height: RESULT_MODAL_HEIGHT * fit }}>
         <div className="landscape-result-fit" style={{ transform: `scale(${fit})` }}>
           <div className={`landscape-result-card${assets ? ' result-landscape-enter' : ''}`}>
-            <canvas ref={canvasRef} width={RESULT_MODAL_WIDTH * 2} height={RESULT_MODAL_HEIGHT * 2} role="img" aria-label={`${resultTitle(failed)}，总分 ${score}，歌曲 ${song.title}，歌手 ${song.artist}，应援棒 ${sticks}，暴击方猪 ${pigs}，歌曲完成 ${Math.round(progress * 100)}%`} />
+            <canvas ref={canvasRef} width={RESULT_MODAL_WIDTH * 2} height={RESULT_MODAL_HEIGHT * 2} role="img" aria-label={`${resultTitle(failed)}，总分 ${score}，歌曲 ${song.title}${IS_XIAOHONGSHU ? `，歌手 ${song.artist}` : ''}，应援棒 ${sticks}，暴击方猪 ${pigs}，歌曲完成 ${Math.round(progress * 100)}%`} />
             {!assets && <div className="result-loading">{error || '正在展开战报…'}</div>}
             <ResultHomeButton ready={!!assets} failed={failed} onClick={onHome} />
             <div className="landscape-result-actions" style={{ top: RESULT_MODAL_CONTENT.actionsTop }}>
@@ -188,7 +192,7 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
         <dt>歌曲完成</dt><dd data-result-value="percent">{values.percent}%</dd>
       </dl>
       <div className="sr-only" aria-live="polite">
-        {values.landed && weeklyRank !== null && (weeklyRank === 'loading' ? '查询本曲周榜中'
+        {IS_XIAOHONGSHU && values.landed && weeklyRank !== null && (weeklyRank === 'loading' ? '查询本曲周榜中'
           : weeklyRank > WEEKLY_RANK_DISPLAY_LIMIT ? `本曲周榜 ${WEEKLY_RANK_DISPLAY_LIMIT} 名以外` : `本曲周榜第 ${weeklyRank} 名`)}
       </div>
     </div>
