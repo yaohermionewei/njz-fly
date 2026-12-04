@@ -1,28 +1,40 @@
-import { getXhsClientVersion } from './xhsWeeklyRank';
+import { formatWeeklyRank, getXhsClientVersion, type WeeklyRank } from './xhsWeeklyRank';
 
-interface ShareBridge {
-  share?: (options: { type: 'image'; image_resource: string }) => Promise<unknown>;
-  saveImageToPhotosAlbum?: (options: { filePath: string }) => Promise<unknown>;
+interface NoteOptions {
+  title: string;
+  content: string;
+  pageType?: 'photo_publish';
+  mediaInfo: { image_resources: { url: string }[] };
 }
 
-export async function shareXhsResult(file: Blob) {
-  const { xhs } = window as Window & { xhs?: { miniTool?: ShareBridge } };
-  const bridge = xhs?.miniTool;
-  const version = await getXhsClientVersion();
-  const share = version !== null && version >= 9530 ? bridge?.share : undefined;
-  const save = version !== null && version >= 9420 ? bridge?.saveImageToPhotosAlbum : undefined;
-  if (typeof share !== 'function' && typeof save !== 'function') throw new Error('客户端暂不支持分享战报');
+interface NoteBridge {
+  postNote?: (options: NoteOptions) => Promise<unknown>;
+}
 
-  const data = await new Promise<string>((resolve, reject) => {
+export async function postResultNote(file: Blob, songTitle: string, score: number, rank: WeeklyRank | null) {
+  const { xhs } = window as Window & { xhs?: { miniTool?: NoteBridge } };
+  const bridge = xhs?.miniTool;
+  if (typeof bridge?.postNote !== 'function') throw new Error('当前客户端无法打开发笔记页');
+
+  const imageUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(file);
   });
-  if (typeof share === 'function') {
-    await share.call(bridge, { type: 'image', image_resource: data });
-    return 'shared';
+  const version = await getXhsClientVersion().catch(() => null);
+  const rankLine = rank === null ? '' : `\n我的本曲周榜排名：${formatWeeklyRank(rank)}。`;
+  try {
+    await bridge.postNote({
+      title: '我的飞越冬夜战报',
+      content: `跟着《${songTitle}》飞了一局，拿到 ${score} 分。${rankLine}`,
+      ...(version !== null && version >= 9430 ? { pageType: 'photo_publish' as const } : {}),
+      mediaInfo: { image_resources: [{ url: imageUrl }] },
+    });
+  } catch (error) {
+    // Leaving the native composer is an ordinary way to return to the game.
+    const message = (error as { errMsg?: string } | null)?.errMsg;
+    if (typeof message === 'string' && /cancel|取消/i.test(message)) return;
+    throw error;
   }
-  await save!.call(bridge, { filePath: data });
-  return 'saved';
 }

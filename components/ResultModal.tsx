@@ -1,4 +1,4 @@
-import { shareXhsResult } from './xhsSharing';
+import { postResultNote } from './xhsSharing';
 import { IS_XIAOHONGSHU } from './gameEdition';
 import { watchLayout } from './watchLayout';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -147,17 +147,15 @@ const ResultModal: React.FC<ResultModalProps> = (props) => {
       const file = cached?.rank === shareRank ? cached.file
         : new File([await resultCardBlob(record, song, shareRank)], '飞越冬夜.png', { type: 'image/png' });
       if (IS_XIAOHONGSHU) {
-        if (await shareXhsResult(file) === 'saved') setShareToast({ message: '已保存' });
-      } else if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: '飞越冬夜', text: `${resultTitle(failed)} · 总分 ${score}` });
+        await postResultNote(file, song.title, score, shareRank);
       } else {
         const url = URL.createObjectURL(file), anchor = document.createElement('a');
         anchor.href = url; anchor.download = file.name; anchor.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        setShareToast({ message: '已保存' });
+        setShareToast({ message: '已开始下载战报' });
       }
     } catch (cause) {
-      if (!(cause instanceof DOMException && cause.name === 'AbortError')) setShareToast({ message: IS_XIAOHONGSHU ? '暂时无法分享战报' : '保存失败，请重试' });
+      if (!(cause instanceof DOMException && cause.name === 'AbortError')) setShareToast({ message: IS_XIAOHONGSHU ? '暂时无法打开笔记，请重试' : '保存失败，请重试' });
     } finally { setSharing(false); }
   };
 
